@@ -1,14 +1,60 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title></title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Point of Sale | Tindahan</title>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0B7C74">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 </head>
 
 <body>
-  
+  <div class="topline">
+    <div class="wrap"><span>STAFF WORKSPACE · DEMO MODE</span><span>Pickup and in-store sales preview</span></div>
+  </div>
+  <header class="navbar">
+    <div class="wrap navinner"><a class="brand" href="index.html"><span class="brandmark">T</span><span>Tindahan<small>POINT OF SALE</small></span></a>
+      <nav class="navlinks staff-nav"><a href="admin/index.html">Admin</a><a href="index.html">Public site</a></nav><a class="cart-button" href="admin/index.html">Dashboard</a>
+    </div>
+  </header>
+  <main class="wrap workspace" style="grid-template-columns:1fr">
+    <section class="workspace-main">
+      <div class="workspace-title">
+        <div><span class="eyebrow">Cashier terminal</span>
+          <h1>Point of Sale</h1>
+          <p>Build a sale, select a payment method, and generate a demo receipt.</p>
+        </div><span class="status">DEMO MODE</span>
+      </div>
+      <div class="pos-layout">
+        <div>
+          <div class="filters"><input class="field admin-search" id="pos-search" placeholder="Search products..."><select class="field" id="pos-category">
+              <option value="all">All categories</option>
+            </select></div>
+          <div class="pos-products" id="pos-products"></div>
+        </div>
+        <aside class="receipt">
+          <h2>Current sale</h2>
+          <p class="muted">Counter transaction · No server connection</p>
+          <div id="pos-lines">
+            <p class="muted">No items added yet.</p>
+          </div>
+          <div class="receipt-total"><span>Total</span><span id="pos-total">₱0.00</span></div><label class="muted" for="pos-payment">Payment method</label><select class="field" id="pos-payment">
+            <option>Cash</option>
+            <option>GCash · manual verification</option>
+            <option>Maya · manual verification</option>
+          </select><button class="btn" id="pos-complete">Complete demo sale</button><button class="btn-light" id="pos-clear" style="width:100%;margin-top:8px">Clear sale</button>
+          <p class="muted" style="margin-top:13px">This preview does not deduct real inventory or record a real payment.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/pos.js"></script>
+  <script src="assets/js/pwa.js"></script>
 </body>
 
 </html>
