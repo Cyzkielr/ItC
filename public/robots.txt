@@ -1,4 +1,4 @@
-# Tindahan Sari-Sari Store
+# Janet Store
 # Private pages (cart, checkout, order status, login, POS, admin) carry a "noindex" tag instead
 # of being blocked here, so search engines can read that tag. This file is not access control:
 # staff pages must be protected by server-side login.

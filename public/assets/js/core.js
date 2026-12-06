@@ -1,17 +1,18 @@
 /*
- * Tindahan shared core — loaded on every page, after data.js and icons.js.
+ * Shared core — loaded on every page, after data.js and icons.js.
  *
- * Everything lives on one global object, window.Tindahan:
+ * Everything lives on one global object, window.StoreApp:
  *   1. DOM and text helpers   ($, $$, escapeHTML, money, formatDate)
  *   2. Safe browser storage   (storage.get / storage.set)
  *   3. Toast messages         (toast)
- *   4. Data access            (api)  <- the only layer that knows where data comes from
- *   5. Shared UI              (navigation menu, labels, form errors)
+ *   4. Site paths             (siteRoot, assetUrl)
+ *   5. Data access            (request, auth, api) <- the only layer that knows where data comes from
+ *   6. Shared UI              (navigation menu, labels, form errors, dialogs)
  */
 (function () {
   'use strict';
 
-  const T = (window.Tindahan = window.Tindahan || {});
+  const T = (window.StoreApp = window.StoreApp || {});
 
   /* ---------- 1. DOM and text helpers ---------- */
 
@@ -48,9 +49,9 @@
         if (raw === null) return fallback;
         const value = JSON.parse(raw);
         if (isValid(value)) return value;
-        console.warn(`[Tindahan] Ignoring invalid saved data in "${key}".`);
+        console.warn(`[Store] Ignoring invalid saved data in "${key}".`);
       } catch (error) {
-        console.warn(`[Tindahan] Could not read "${key}" from browser storage.`, error);
+        console.warn(`[Store] Could not read "${key}" from browser storage.`, error);
       }
       return fallback;
     },
@@ -59,7 +60,7 @@
         localStorage.setItem(key, JSON.stringify(value));
         return true;
       } catch (error) {
-        console.warn(`[Tindahan] Could not save "${key}" to browser storage.`, error);
+        console.warn(`[Store] Could not save "${key}" to browser storage.`, error);
         T.toast('Your browser blocked saving. Changes may be lost on refresh.', 'error');
         return false;
       }
@@ -86,18 +87,34 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
   };
 
-  /* ---------- 4. Data access ---------- */
+  /* ---------- 4. Site paths ---------- */
 
   /*
-   * Every page asks Tindahan.api for data and gets a Promise back.
-   * Right now the answers come from the sample data in data.js (mode: 'sample').
-   * When the PHP API exists, replace each method body with a fetch() call to the
-   * matching endpoint (see the comments). The pages themselves should not change.
-   *
-   * Write actions (saving products, verifying payments, placing real orders) are
-   * NOT simulated: they reject with NotConnectedError so the UI shows an honest message.
+   * The site root is worked out from this script's own URL (…/assets/js/core.js),
+   * so asset and API links resolve correctly from any page depth (index.html,
+   * admin/*.html) and under any folder the preview server uses.
    */
-  const SAMPLE = window.TINDAHAN_SAMPLE;
+  const scriptUrl = document.currentScript ? document.currentScript.src : location.href;
+  T.siteRoot = new URL('../../', scriptUrl).href;
+  T.assetUrl = (path) => {
+    if (!path) return '';
+    if (/^(https?:|data:|blob:)/.test(path)) return path;
+    return new URL(String(path).replace(/^\/+/, ''), T.siteRoot).href;
+  };
+
+  /* ---------- 5. Data access ---------- */
+
+  /*
+   * Every page asks StoreApp.api for data and gets a Promise back.
+   *  - With the PHP API running, data comes from the database (public/api/*.php).
+   *  - Without it (for example a static preview), pages fall back to the bundled
+   *    files: assets/data/site-content.json and the catalogue in data.js.
+   * A real server error (JSON error response) is never hidden by the fallback.
+   *
+   * Write actions that have no server endpoint yet (orders, POS sales, stock,
+   * payments) reject with NotConnectedError so the page shows an honest message.
+   */
+  const FALLBACK = window.STORE_FALLBACK_DATA;
 
   class NotConnectedError extends Error {
     constructor(action) {
@@ -107,31 +124,138 @@
   }
   T.NotConnectedError = NotConnectedError;
 
-  // Returns a copy, so pages can never change the shared sample data by accident.
-  const read = (key) => {
-    if (!SAMPLE || !(key in SAMPLE)) {
-      return Promise.reject(new Error('Store data could not be loaded.'));
+  // The API answered with an error (validation, sign-in, server problem).
+  class ApiError extends Error {
+    constructor(status, error) {
+      super(error?.message || 'The request failed. Please try again.');
+      this.name = 'ApiError';
+      this.status = status;
+      this.code = error?.code || 'ERROR';
+      this.fields = error?.fields || {};
     }
-    return Promise.resolve(JSON.parse(JSON.stringify(SAMPLE[key])));
+  }
+  T.ApiError = ApiError;
+
+  // No PHP server answered (static preview, offline, or PHP not running).
+  class OfflineError extends Error {
+    constructor() {
+      super('The store server cannot be reached right now.');
+      this.name = 'OfflineError';
+    }
+  }
+  T.OfflineError = OfflineError;
+
+  let csrfToken = '';
+
+  /** Calls public/api/<path>. Resolves with the JSON body; rejects with ApiError or OfflineError. */
+  T.request = async (path, { method = 'GET', body, form } = {}) => {
+    const headers = { Accept: 'application/json' };
+    if (method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    let response;
+    try {
+      response = await fetch(new URL('api/' + path, T.siteRoot), {
+        method,
+        headers,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        body: form || (body !== undefined ? JSON.stringify(body) : undefined),
+      });
+    } catch (error) {
+      throw new OfflineError();
+    }
+    const type = response.headers.get('Content-Type') || '';
+    if (!type.includes('application/json')) throw new OfflineError(); // e.g. PHP not running
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      throw new OfflineError();
+    }
+    if (data && typeof data.csrfToken === 'string') csrfToken = data.csrfToken;
+    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data && data.error);
+    return data;
   };
 
+  T.auth = {
+    /** { user, csrfToken } from the server; rejects with OfflineError when there is no server. */
+    session: () => T.request('auth.php'),
+    async login(email, password) {
+      if (!csrfToken) await T.request('auth.php');
+      return T.request('auth.php', { method: 'POST', body: { action: 'login', email, password } });
+    },
+    async logout() {
+      if (!csrfToken) await T.request('auth.php');
+      return T.request('auth.php', { method: 'POST', body: { action: 'logout' } });
+    },
+  };
+
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const fallback = (key) =>
+    FALLBACK && key in FALLBACK
+      ? Promise.resolve(copy(FALLBACK[key]))
+      : Promise.reject(new Error('Store data could not be loaded.'));
+
+  // Content and catalogue are fetched once per page and shared.
+  let contentPromise = null;
+  let catalogPromise = null;
+
+  const isPreview = () => new URLSearchParams(location.search).get('preview') === 'draft';
+
+  async function loadContent() {
+    try {
+      const preview = isPreview();
+      const data = await T.request('content.php' + (preview ? '?version=draft' : '')).catch((error) => {
+        // A visitor without admin rights simply sees the published site.
+        if (preview && error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+          return T.request('content.php');
+        }
+        throw error;
+      });
+      return { content: data.content, version: data.version, source: 'server' };
+    } catch (error) {
+      if (!(error instanceof OfflineError)) throw error;
+      const response = await fetch(T.assetUrl('assets/data/site-content.json'));
+      if (!response.ok) throw new Error('Website content could not be loaded.');
+      return { content: await response.json(), version: 'published', source: 'bundled' };
+    }
+  }
+
+  async function loadCatalog() {
+    try {
+      const data = await T.request('catalog.php');
+      // Category icons are part of the design, not the database: keep them by slug.
+      const icons = Object.fromEntries((FALLBACK?.categories || []).map((c) => [c.id, c.icon]));
+      data.categories.forEach((c) => (c.icon = icons[c.id] || 'package'));
+      return { categories: data.categories, products: data.products, source: 'server' };
+    } catch (error) {
+      if (!(error instanceof OfflineError)) throw error;
+      return {
+        categories: await fallback('categories'),
+        products: await fallback('products'),
+        source: 'bundled',
+      };
+    }
+  }
+
   T.api = {
-    mode: 'sample',
-    getStore: () => read('store'), //             GET backend/api/store
-    getPaymentMethods: () => read('paymentMethods'),
-    getCategories: () => read('categories'), //   GET backend/api/categories
-    getProducts: () => read('products'), //       GET backend/api/products
-    getInventory: () => read('inventory'), //     GET backend/api/inventory      (staff)
-    getOrders: () => read('orders'), //           GET backend/api/orders         (staff)
-    getTransactions: () => read('transactions'), // GET backend/api/transactions (staff)
-    getPayments: () => read('payments'), //       GET backend/api/payments       (staff)
-    getUsers: () => read('users'), //             GET backend/api/users          (admin)
-    getSalesSummary: () => read('salesSummary'), // GET backend/api/reports      (admin)
-    // Not connected yet: every write goes through here and is refused honestly.
+    getSiteContent: () => (contentPromise ||= loadContent()),
+    getCatalog: () => (catalogPromise ||= loadCatalog()),
+    getCategories: async () => copy((await T.api.getCatalog()).categories),
+    getProducts: async () => copy((await T.api.getCatalog()).products),
+    getPaymentMethods: () => fallback('paymentMethods'),
+    // Staff records: no server endpoints yet, so these lists start empty.
+    getInventory: () => fallback('inventory'),
+    getOrders: () => fallback('orders'),
+    getTransactions: () => fallback('transactions'),
+    getPayments: () => fallback('payments'),
+    getUsers: () => fallback('users'),
+    getSalesSummary: () => fallback('salesSummary'),
+    // Not connected yet: every write without an endpoint is refused honestly.
     notConnected: (action) => Promise.reject(new NotConnectedError(action)),
   };
 
-  /* ---------- 5. Shared UI ---------- */
+  /* ---------- 6. Shared UI ---------- */
 
   // Readable labels for status values, shared by every page.
   T.labels = {
@@ -247,5 +371,48 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', initNav);
+  /*
+   * Staff pages (admin/*, pos.html). When the server is running, a visitor without
+   * the right role is sent to the sign-in page. This only improves the experience:
+   * every protected action is also checked on the server.
+   * Without a server (static preview) the pages keep working with local data only.
+   */
+  function initStaffSession() {
+    const isAdminPage = Boolean(T.$('[data-admin-page]'));
+    const isPosPage = document.body.classList.contains('pos-page');
+    if (!isAdminPage && !isPosPage) return;
+
+    T.auth
+      .session()
+      .then(({ user }) => {
+        const allowed = user && (user.role === 'admin' || (isPosPage && user.role === 'cashier'));
+        if (!allowed) {
+          const here = location.href.slice(T.siteRoot.length).split(/[?#]/)[0];
+          location.replace(T.assetUrl('login.html?next=' + encodeURIComponent(here)));
+          return;
+        }
+        T.$$('[data-sign-out]').forEach((button) => {
+          button.hidden = false;
+          button.title = `Signed in as ${user.name}`;
+          button.addEventListener('click', async () => {
+            button.disabled = true;
+            try {
+              await T.auth.logout();
+              location.href = T.assetUrl('login.html');
+            } catch (error) {
+              button.disabled = false;
+              T.toast('Sign-out failed. Please try again.', 'error');
+            }
+          });
+        });
+      })
+      .catch((error) => {
+        if (!(error instanceof T.OfflineError)) console.warn('[Store] Session check failed.', error);
+      });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initNav();
+    initStaffSession();
+  });
 })();

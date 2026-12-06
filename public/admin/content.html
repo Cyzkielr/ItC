@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Website Content | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">Skip to content</a>
+    <header class="navbar">
+      <div class="wrap navinner">
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>STORE MANAGEMENT</small></span></a
+        >
+        <nav class="navlinks staff-nav" aria-label="Staff">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap workspace" id="main" data-admin-page="content">
+      <nav class="sidebar" aria-label="Admin sections">
+        <div class="side-label">Workspace</div>
+        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a href="products.html"><i data-icon="package"></i>Products</a
+        ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
+        ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
+        ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
+        ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
+        ><a href="users.html"><i data-icon="users"></i>Users</a
+        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a href="content.html" class="active" aria-current="page"><i data-icon="layout-grid"></i>Website Content</a
+        ><div class="side-label">Quick access</div>
+        <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
+        ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
+      </nav>
+      <section class="workspace-main">
+        <div class="workspace-title">
+          <div>
+            <span class="eyebrow">Admin workspace</span>
+            <h1>Website Content</h1>
+            <p>Edit what visitors see on the public website. Save a draft, preview it, then publish.</p>
+          </div>
+        </div>
+        <div class="content-bar" id="content-bar" hidden>
+          <p class="content-status" id="content-status" role="status" aria-live="polite">Loading…</p>
+          <div class="content-actions">
+            <a class="btn-light" id="content-preview" href="../index.html?preview=draft" target="_blank" rel="noopener"
+              ><i data-icon="arrow-up-right"></i> Preview</a
+            ><button class="btn-light" type="button" id="content-discard" disabled>Discard draft</button
+            ><button class="btn" type="button" id="content-publish" disabled>Publish</button>
+          </div>
+        </div>
+        <div class="data-panel state-panel" id="content-gate" hidden>
+          <i data-icon="info"></i>
+          <div>
+            <strong id="content-gate-title">Sign in required</strong>
+            <p id="content-gate-text">Sign in with an administrator account to edit website content.</p>
+            <a class="btn" id="content-gate-link" href="../login.html?next=admin/content.html">Sign in</a>
+          </div>
+        </div>
+        <div id="content-editor" hidden>
+          <div class="tabs" role="tablist" aria-label="Website content sections">
+            <button class="tab" type="button" role="tab" id="tab-identity" aria-controls="panel-identity" aria-selected="false" data-tab="identity">Store Identity</button><button class="tab" type="button" role="tab" id="tab-info" aria-controls="panel-info" aria-selected="false" data-tab="info">Store Information</button><button class="tab" type="button" role="tab" id="tab-homepage" aria-controls="panel-homepage" aria-selected="false" data-tab="homepage">Homepage</button><button class="tab" type="button" role="tab" id="tab-highlights" aria-controls="panel-highlights" aria-selected="false" data-tab="highlights">Highlights</button><button class="tab" type="button" role="tab" id="tab-categories" aria-controls="panel-categories" aria-selected="false" data-tab="categories">Categories</button><button class="tab" type="button" role="tab" id="tab-store" aria-controls="panel-store" aria-selected="false" data-tab="store">Store Section</button><button class="tab" type="button" role="tab" id="tab-footer" aria-controls="panel-footer" aria-selected="false" data-tab="footer">Footer</button><button class="tab" type="button" role="tab" id="tab-navigation" aria-controls="panel-navigation" aria-selected="false" data-tab="navigation">Navigation</button><button class="tab" type="button" role="tab" id="tab-appearance" aria-controls="panel-appearance" aria-selected="false" data-tab="appearance">Appearance</button>
+          </div>
+          <section class="data-panel content-panel" role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-info" aria-labelledby="tab-info" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-homepage" aria-labelledby="tab-homepage" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-highlights" aria-labelledby="tab-highlights" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-categories" aria-labelledby="tab-categories" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-store" aria-labelledby="tab-store" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-footer" aria-labelledby="tab-footer" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-navigation" aria-labelledby="tab-navigation" hidden></section><section class="data-panel content-panel" role="tabpanel" id="panel-appearance" aria-labelledby="tab-appearance" hidden></section>
+        </div>
+      </section>
+    </main>
+    <script src="../assets/js/data.js"></script>
+    <script src="../assets/js/icons.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/content-editor.js"></script>
+    <script src="../assets/js/pwa.js"></script>
+  </body>
+</html>

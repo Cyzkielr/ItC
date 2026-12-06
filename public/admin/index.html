@@ -2,127 +2,74 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Admin Dashboard | Tindahan</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Admin Dashboard | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
     <link rel="stylesheet" href="../assets/css/styles.css" />
     <link rel="manifest" href="../manifest.webmanifest" />
-    <meta name="theme-color" content="#0B7C74" />
     <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
   </head>
   <body>
+    <a class="sr-only" href="#main">Skip to content</a>
     <header class="navbar">
       <div class="wrap navinner">
-        <a class="brand" href="../index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>STORE MANAGEMENT</small></span></a
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>STORE MANAGEMENT</small></span></a
         >
-        <nav class="navlinks staff-nav">
-          <a href="../index.html">View store</a><a href="../pos.html">Open POS</a>
+        <nav class="navlinks staff-nav" aria-label="Staff">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
         </nav>
-        <a class="cart-button" href="../login.html">Staff preview</a>
       </div>
     </header>
-    <main class="wrap workspace">
-      <aside class="sidebar">
+    <main class="wrap workspace" id="main" data-admin-page="dashboard">
+      <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a class="active" href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        <a href="index.html" class="active" aria-current="page"><i data-icon="layout-dashboard"></i>Overview</a
         ><a href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
         ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
         ><a href="users.html"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a>
-        <div class="side-label">Quick access</div>
+        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
-      </aside>
+      </nav>
       <section class="workspace-main">
         <div class="workspace-title">
           <div>
-            <span class="eyebrow">Tuesday · Demo data</span>
+            <span class="eyebrow">Overview</span>
             <h1>Good day, Admin.</h1>
             <p>Here's what's happening in your store today.</p>
           </div>
-          <span class="status warn">SAMPLE DATA</span>
         </div>
         <div class="metric-grid">
           <div class="metric">
-            <div class="metric-top">
-              Today's sales
-              <span class="metric-icon"><i data-icon="banknote"></i></span>
-            </div>
-            <strong>₱4,280</strong><small>+ 8.4% vs yesterday</small>
+            <div class="metric-top">Today's sales <span class="metric-icon"><i data-icon="banknote"></i></span></div>
+            <strong id="metric-sales">—</strong><small>Recorded sales</small>
           </div>
           <div class="metric">
-            <div class="metric-top">
-              Pickup orders
-              <span class="metric-icon"><i data-icon="clipboard-list"></i></span>
-            </div>
-            <strong>12</strong><small>4 awaiting confirmation</small>
+            <div class="metric-top">Pickup orders <span class="metric-icon"><i data-icon="clipboard-list"></i></span></div>
+            <strong id="metric-orders">—</strong><small id="metric-orders-note">&nbsp;</small>
           </div>
           <div class="metric">
-            <div class="metric-top">
-              Products
-              <span class="metric-icon"><i data-icon="package"></i></span>
-            </div>
-            <strong>128</strong><small>Across 9 categories</small>
+            <div class="metric-top">Products <span class="metric-icon"><i data-icon="package"></i></span></div>
+            <strong id="metric-products">—</strong><small id="metric-products-note">&nbsp;</small>
           </div>
           <div class="metric">
-            <div class="metric-top">Low stock <span class="metric-icon">!</span></div>
-            <strong>7</strong><small style="color: var(--orange-deep)">Needs attention</small>
+            <div class="metric-top">Low stock <span class="metric-icon"><i data-icon="triangle-alert"></i></span></div>
+            <strong id="metric-low-stock">—</strong><small style="color: var(--orange-deep)">Needs attention</small>
           </div>
         </div>
         <div class="data-panel">
-          <div
-            style="display: flex; justify-content: space-between; gap: 10px; align-items: center"
-          >
-            <h2>Recent orders</h2>
-            <a href="orders.html" style="font-size: 12px; color: var(--deep); font-weight: 800"
-              >View all →</a
-            >
-          </div>
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Customer</th>
-                <th>Time</th>
-                <th>Total</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>#ORD-1048</td>
-                <td>Maria Santos</td>
-                <td>10:42 AM</td>
-                <td>₱385.00</td>
-                <td><span class="status warn">Pending</span></td>
-              </tr>
-              <tr>
-                <td>#ORD-1047</td>
-                <td>Juan Dela Cruz</td>
-                <td>10:18 AM</td>
-                <td>₱214.00</td>
-                <td><span class="status">Ready</span></td>
-              </tr>
-              <tr>
-                <td>#ORD-1046</td>
-                <td>Angela Reyes</td>
-                <td>9:56 AM</td>
-                <td>₱562.00</td>
-                <td><span class="status">Completed</span></td>
-              </tr>
-              <tr>
-                <td>#ORD-1045</td>
-                <td>Carlo Mendoza</td>
-                <td>9:31 AM</td>
-                <td>₱148.00</td>
-                <td><span class="status danger">Payment review</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="panel-head"><h2>Recent orders</h2><a href="orders.html">View all →</a></div>
+          <table class="data-table" id="recent-orders"><caption class="sr-only">Recent pickup orders</caption></table>
         </div>
         <div class="data-panel">
           <h2>Store activity</h2>
@@ -132,14 +79,14 @@
             ><a class="btn-light" href="payments.html">Verify payments</a>
           </div>
         </div>
-        <p class="notice">
-          All dashboard figures and order records are fictional demonstration data. This interface
-          is not connected to a live store database.
-        </p>
+
       </section>
     </main>
     <script src="../assets/js/data.js"></script>
-    <script src="../assets/js/pwa.js"></script>
     <script src="../assets/js/icons.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/pwa.js"></script>
   </body>
 </html>

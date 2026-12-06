@@ -2,115 +2,210 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Products | Tindahan</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Products | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
     <link rel="stylesheet" href="../assets/css/styles.css" />
     <link rel="manifest" href="../manifest.webmanifest" />
-    <meta name="theme-color" content="#0B7C74" />
     <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
   </head>
   <body>
+    <a class="sr-only" href="#main">Skip to content</a>
     <header class="navbar">
       <div class="wrap navinner">
-        <a class="brand" href="../index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>STORE MANAGEMENT</small></span></a
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>STORE MANAGEMENT</small></span></a
         >
-        <nav class="navlinks staff-nav">
-          <a href="../pos.html">POS</a><a href="../index.html">Public site</a>
+        <nav class="navlinks staff-nav" aria-label="Staff">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
         </nav>
       </div>
     </header>
-    <main class="wrap workspace">
-      <aside class="sidebar">
+    <main class="wrap workspace" id="main" data-admin-page="products">
+      <nav class="sidebar" aria-label="Admin sections">
+        <div class="side-label">Workspace</div>
         <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html"><i data-icon="package"></i>Products</a
+        ><a href="products.html" class="active" aria-current="page"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
         ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
         ><a href="users.html"><i data-icon="users"></i>Users</a
         ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a>
-      </aside>
+        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><div class="side-label">Quick access</div>
+        <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
+        ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
+      </nav>
       <section class="workspace-main">
         <div class="workspace-title">
           <div>
-            <span class="eyebrow">Admin workspace · Demo</span>
+            <span class="eyebrow">Admin workspace</span>
             <h1>Products</h1>
-            <p>Manage your store catalogue.</p>
+            <p>Add, edit, and remove products, and see the categories they belong to.</p>
           </div>
-          <span class="status warn">SAMPLE DATA</span>
+        </div>
+        <div class="prototype-note" role="note">
+          <i data-icon="triangle-alert"></i>
+          <div>
+            <strong>Prototype: product changes stay in this browser.</strong>
+            <p>Add, edit, and delete update the catalogue on this device only. Nothing is sent to the store's system,
+              and other devices will not see the changes. <a href="../products.html">Open the public catalogue</a></p>
+            <button class="btn-light" type="button" id="prototype-reset" hidden><i data-icon="rotate-ccw"></i> Undo all product changes</button>
+          </div>
         </div>
         <div class="workspace-actions">
-          <input
-            class="field admin-search"
-            placeholder="Search this table..."
-            oninput="
-              document
-                .querySelectorAll('tbody tr')
-                .forEach(
-                  (r) => (r.hidden = !r.innerText.toLowerCase().includes(this.value.toLowerCase()))
-                )
-            "
-          /><button
-            class="btn-light"
-            onclick="alert('This action is a preview only. Backend operations are not connected.')"
-          >
-            <i data-icon="plus"></i>
-            Add new
-          </button>
+          <div class="toolbar-field">
+            <label for="table-search">Search products</label>
+            <input class="field admin-search" id="table-search" type="search" data-table-search
+              placeholder="Name, SKU, or category" autocomplete="off" />
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-category">Category</label>
+            <select class="field" id="filter-category" data-table-filter="category" data-category-options>
+              <option value="all">All categories</option>
+            </select>
+          </div>
+          <button class="btn" type="button" data-product-add><i data-icon="plus"></i> Add product</button>
         </div>
         <div class="data-panel">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Product ID</th>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Price</th>
-                <th>Availability</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>SKU-001</td>
-                <td>Potato Chips</td>
-                <td>Snacks</td>
-                <td>₱18.00</td>
-                <td><span class="status">In stock</span></td>
-              </tr>
-              <tr>
-                <td>SKU-002</td>
-                <td>Soft Drink</td>
-                <td>Beverages</td>
-                <td>₱25.00</td>
-                <td><span class="status">In stock</span></td>
-              </tr>
-              <tr>
-                <td>SKU-003</td>
-                <td>Instant Noodles</td>
-                <td>Noodles</td>
-                <td>₱16.00</td>
-                <td><span class="status">In stock</span></td>
-              </tr>
-              <tr>
-                <td>SKU-004</td>
-                <td>Canned Sardines</td>
-                <td>Canned goods</td>
-                <td>₱28.00</td>
-                <td><span class="status warn">Low stock</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <div class="panel-head">
+            <h2>Catalogue</h2>
+            <p class="panel-count" id="products-summary" aria-live="polite"></p>
+          </div>
+          <table class="data-table" id="products-table"><caption class="sr-only">Products</caption></table>
         </div>
-        <div class="notice">
-          Demonstration records only. Changes, permissions, stock movements, and payments are not
-          saved to a server.
+        <div class="data-panel">
+          <div class="panel-head">
+            <h2>Categories</h2>
+            <button class="btn-light" type="button" data-open-dialog="category-dialog"><i data-icon="plus"></i> Add category</button>
+          </div>
+          <table class="data-table" id="categories-table"><caption class="sr-only">Categories</caption></table>
         </div>
+
       </section>
     </main>
-    <script src="../assets/js/pwa.js"></script>
+    <dialog class="sheet" id="product-dialog" aria-labelledby="product-dialog-title">
+      <form data-product-form novalidate>
+        <div class="dialog-head">
+          <h2 id="product-dialog-title">Add product</h2>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="Close without saving"><i data-icon="x"></i></button>
+        </div>
+        <div class="dialog-body">
+          <p class="form-hint">Fields marked <span class="req" aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
+          <div class="field-wrap">
+            <label for="product-name">Product name <span class="req" aria-hidden="true">*</span></label>
+            <input class="field" id="product-name" maxlength="120" required autocomplete="off" />
+          </div>
+          <div class="form-pair">
+            <div class="field-wrap">
+              <label for="product-sku">SKU (product code) <span class="req" aria-hidden="true">*</span></label>
+              <input class="field" id="product-sku" maxlength="40" required autocomplete="off" autocapitalize="characters" placeholder="SKU-010" />
+            </div>
+            <div class="field-wrap">
+              <label for="product-category">Category <span class="req" aria-hidden="true">*</span></label>
+              <select class="field" id="product-category" required data-category-options><option value="">Choose a category</option></select>
+            </div>
+          </div>
+          <div class="form-pair">
+            <div class="field-wrap">
+              <label for="product-unit">Selling unit <span class="req" aria-hidden="true">*</span></label>
+              <input class="field" id="product-unit" maxlength="40" required placeholder="1 pack" />
+            </div>
+            <div class="field-wrap">
+              <label for="product-price">Selling price (₱) <span class="req" aria-hidden="true">*</span></label>
+              <input class="field" id="product-price" inputmode="decimal" required placeholder="18.50" />
+            </div>
+          </div>
+          <fieldset class="choice-row">
+            <legend>Availability</legend>
+            <label class="choice"><input type="radio" name="availability" value="in" checked /> In stock</label>
+            <label class="choice"><input type="radio" name="availability" value="out" /> Out of stock</label>
+            <p class="field-help">For this prototype you set it here. In the finished system it will follow the inventory counts.</p>
+          </fieldset>
+          <div class="field-wrap product-image-field">
+            <span class="label" id="product-image-label">Product photo</span>
+            <div class="product-image-row">
+              <figure class="product-image-preview" id="product-image-preview">
+                <img src="../assets/images/products/placeholder.svg" alt="No photo selected" width="96" height="96" />
+              </figure>
+              <div class="product-image-actions">
+                <label class="btn-light file-button" for="product-image-file"><i data-icon="image"></i> Choose photo</label>
+                <input class="field visually-hidden-file" id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp"
+                  aria-describedby="product-image-help" />
+                <button class="btn-light" type="button" id="product-image-remove" hidden>Remove photo</button>
+                <p class="field-help" id="product-image-help">JPG, PNG, or WebP, up to 5 MB. It is resized to fit this browser's storage.</p>
+                <p class="field-help" id="product-image-note" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+          <div class="form-status" role="alert" hidden></div>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn-light" type="button" data-close-dialog>Cancel</button
+          ><button class="btn" type="submit" id="product-submit">Add product</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="sheet" id="delete-product-dialog" aria-labelledby="delete-product-title" aria-describedby="delete-product-text">
+      <div class="dialog-head">
+        <h2 id="delete-product-title">Delete this product?</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Keep the product"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body">
+        <div id="delete-product-summary"></div>
+        <p id="delete-product-text">It will disappear from the catalogue, the POS, and the store pages <strong>in this browser</strong>.
+          You can bring it back with "Undo all product changes".</p>
+        <div class="form-status" role="alert" hidden></div>
+      </div>
+      <div class="dialog-actions dialog-actions-split">
+        <button class="btn-light" type="button" data-close-dialog>Cancel</button
+        ><button class="btn btn-danger" type="button" data-confirm-delete><i data-icon="trash-2"></i> Delete product</button>
+      </div>
+    </dialog>
+    <dialog class="sheet" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="dialog-head">
+        <h2 id="confirm-title">Are you sure?</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Cancel"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body"><p id="confirm-message"></p></div>
+      <div class="dialog-actions dialog-actions-split">
+        <button class="btn-light" type="button" data-close-dialog>Cancel</button
+        ><button class="btn btn-danger" type="button" data-confirm-yes>Confirm</button>
+      </div>
+    </dialog>
+    <dialog class="sheet" id="category-dialog" aria-labelledby="category-dialog-title">
+      <form data-admin-form="category" novalidate>
+        <div class="dialog-head">
+          <h2 id="category-dialog-title">Add category</h2>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+        </div>
+        <div class="dialog-body">
+            <div class="field-wrap">
+              <label for="category-name">Category name</label>
+              <input class="field" id="category-name" maxlength="100" />
+            </div>
+            <div class="field-wrap">
+              <label for="category-slug">Slug (used in links)</label>
+              <input class="field" id="category-slug" maxlength="110" placeholder="canned-goods" />
+            </div>
+          <div class="form-status" role="alert" hidden></div>
+          <div class="dialog-actions">
+            <button class="btn-light" type="button" data-close-dialog>Cancel</button
+            ><button class="btn" type="submit">Save category</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <script src="../assets/js/data.js"></script>
     <script src="../assets/js/icons.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/pwa.js"></script>
   </body>
 </html>

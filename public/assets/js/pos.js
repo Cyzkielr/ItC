@@ -1,12 +1,12 @@
 /*
- * Tindahan point of sale (pos.html) — FRONTEND DEMO.
- * Nothing is saved and no stock changes. Completing a sale only shows a receipt preview.
+ * Point of sale (pos.html). Sales are not recorded on the server yet, so nothing
+ * is saved and no stock changes: completing a sale shows a receipt preview that says so.
  * Needs data.js, icons.js and core.js loaded first.
  */
 (function () {
   'use strict';
 
-  const T = window.Tindahan;
+  const T = window.StoreApp;
   const { $, escapeHTML: esc, money } = T;
   const MAX_QTY = 99;
 
@@ -39,7 +39,7 @@
             (p) => `
               <button class="pos-item" type="button" data-pos-add="${esc(p.id)}"
                 ${p.inStock ? '' : 'disabled'} aria-label="Add ${esc(p.name)}, ${money(p.price)}">
-                <img src="assets/images/products/${esc(p.image)}" alt="" width="800" height="800"
+                <img src="${esc(T.assetUrl(p.image))}" alt="" width="800" height="800"
                   loading="lazy" decoding="async">
                 <div>
                   <strong>${esc(p.name)}</strong>
@@ -135,7 +135,7 @@
       </ul>
       <div class="summary-total"><span>Total</span><strong>${money(total(list))}</strong></div>
       <p><strong>Payment:</strong> ${esc(paymentLine)}</p>
-      <p class="notice">Demo preview only. No transaction was recorded and no stock was deducted.</p>`;
+      <p class="notice">Not recorded: the sales server is not connected yet, so no transaction was saved and no stock was deducted.</p>`;
     T.openDialog($('#receipt-dialog'));
   }
 

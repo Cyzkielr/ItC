@@ -2,108 +2,75 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Transactions | Tindahan</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Transactions | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
     <link rel="stylesheet" href="../assets/css/styles.css" />
     <link rel="manifest" href="../manifest.webmanifest" />
-    <meta name="theme-color" content="#0B7C74" />
     <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
   </head>
   <body>
+    <a class="sr-only" href="#main">Skip to content</a>
     <header class="navbar">
       <div class="wrap navinner">
-        <a class="brand" href="../index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>STORE MANAGEMENT</small></span></a
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>STORE MANAGEMENT</small></span></a
         >
-        <nav class="navlinks staff-nav">
-          <a href="../pos.html">POS</a><a href="../index.html">Public site</a>
+        <nav class="navlinks staff-nav" aria-label="Staff">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
         </nav>
       </div>
     </header>
-    <main class="wrap workspace">
-      <aside class="sidebar">
+    <main class="wrap workspace" id="main" data-admin-page="transactions">
+      <nav class="sidebar" aria-label="Admin sections">
+        <div class="side-label">Workspace</div>
         <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
         ><a href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
-        ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
+        ><a href="transactions.html" class="active" aria-current="page"><i data-icon="receipt"></i>Transactions</a
         ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
         ><a href="users.html"><i data-icon="users"></i>Users</a
         ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a>
-      </aside>
+        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><div class="side-label">Quick access</div>
+        <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
+        ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
+      </nav>
       <section class="workspace-main">
         <div class="workspace-title">
           <div>
-            <span class="eyebrow">Admin workspace · Demo</span>
+            <span class="eyebrow">Admin workspace</span>
             <h1>Transactions</h1>
             <p>Browse recorded sales by channel.</p>
           </div>
-          <span class="status warn">SAMPLE DATA</span>
         </div>
         <div class="workspace-actions">
-          <input
-            class="field admin-search"
-            placeholder="Search this table..."
-            oninput="
-              document
-                .querySelectorAll('tbody tr')
-                .forEach(
-                  (r) => (r.hidden = !r.innerText.toLowerCase().includes(this.value.toLowerCase()))
-                )
-            "
-          /><button
-            class="btn-light"
-            onclick="alert('This action is a preview only. Backend operations are not connected.')"
-          >
-            <i data-icon="plus"></i>
-            Add new
-          </button>
+          <div class="toolbar-field">
+            <label for="table-search">Search this table</label>
+            <input class="field admin-search" id="table-search" type="search" data-table-search
+              placeholder="Search..." autocomplete="off" />
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-channel">Sales channel</label>
+            <select class="field" id="filter-channel" data-table-filter="channel"><option value="all">All channels</option><option value="pos">POS</option><option value="online">Online pickup</option></select>
+          </div>
         </div>
         <div class="data-panel">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Channel</th>
-                <th>Cashier</th>
-                <th>Total</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>TXN-2081</td>
-                <td>POS</td>
-                <td>A. Rivera</td>
-                <td>₱385.00</td>
-                <td><span class="status">Completed</span></td>
-              </tr>
-              <tr>
-                <td>TXN-2080</td>
-                <td>Online pickup</td>
-                <td>—</td>
-                <td>₱214.00</td>
-                <td><span class="status">Completed</span></td>
-              </tr>
-              <tr>
-                <td>TXN-2079</td>
-                <td>POS</td>
-                <td>M. Cruz</td>
-                <td>₱562.00</td>
-                <td><span class="status">Completed</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <table class="data-table" id="transactions-table"><caption class="sr-only">Transactions</caption></table>
         </div>
-        <div class="notice">
-          Demonstration records only. Changes, permissions, stock movements, and payments are not
-          saved to a server.
-        </div>
+
       </section>
     </main>
-    <script src="../assets/js/pwa.js"></script>
+    <script src="../assets/js/data.js"></script>
     <script src="../assets/js/icons.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/pwa.js"></script>
   </body>
 </html>

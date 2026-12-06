@@ -1,5 +1,5 @@
 /*
- * Tindahan storefront (all public pages and the login page).
+ * Storefront script (all public pages and the login page).
  * Needs data.js, icons.js and core.js loaded first.
  *
  * Sections:
@@ -13,19 +13,33 @@
  *   8. Login page
  *   9. Start-up
  *
- * Nothing on these pages is sent to a server yet. Every demo action says so.
+ * Online orders are not sent to the store's system yet; the order pages say so.
  */
 (function () {
   'use strict';
 
-  const T = window.Tindahan;
+  const T = window.StoreApp;
   const { $, $$, escapeHTML: esc, money } = T;
 
   /* ---------- 1. Cart ---------- */
 
-  const CART_KEY = 'tindahan_demo_cart'; // { productId: quantity }
-  const ORDER_KEY = 'tindahan_last_order'; // the last demo order placed in this browser
+  const CART_KEY = 'store_cart'; // { productId: quantity }
+  const ORDER_KEY = 'store_last_order'; // the last order placed in this browser
   const MAX_QTY = 99;
+
+  // Carry over a cart or order saved under the previous key names (one time).
+  [
+    ['tindahan_demo_cart', CART_KEY],
+    ['tindahan_last_order', ORDER_KEY],
+  ].forEach(([oldKey, newKey]) => {
+    try {
+      const old = localStorage.getItem(oldKey);
+      if (old !== null && localStorage.getItem(newKey) === null) localStorage.setItem(newKey, old);
+      localStorage.removeItem(oldKey);
+    } catch (error) {
+      /* storage unavailable: nothing to migrate */
+    }
+  });
 
   const isValidQty = (qty) => Number.isInteger(qty) && qty >= 1 && qty <= MAX_QTY;
   const isCartShape = (value) =>
@@ -99,7 +113,7 @@
     return `
       <article class="product-card">
         <div class="product-image">
-          <img src="assets/images/products/${esc(product.image)}" alt="${esc(product.name)}"
+          <img src="${esc(T.assetUrl(product.image))}" alt="${esc(product.name)}"
             width="800" height="800" loading="lazy" decoding="async">
         </div>
         <div class="product-info">
@@ -141,7 +155,11 @@
           .map(
             (c) => `
               <a class="category" href="products.html?category=${encodeURIComponent(c.id)}">
-                <span class="category-icon">${icon(c.icon)}</span>
+                <span class="category-icon">${
+                  c.image
+                    ? `<img src="${esc(T.assetUrl(c.image))}" alt="" width="44" height="44" loading="lazy">`
+                    : icon(c.icon)
+                }</span>
                 <span>${esc(c.name)}</span>
               </a>`
           )
@@ -414,10 +432,10 @@
       if (!valid) return;
 
       submit.disabled = true;
-      submit.textContent = 'Placing demo order…';
+      submit.textContent = 'Placing order…';
 
-      // DEMO ONLY: saved in this browser so the status page can show it. Not sent to the store.
-      const reference = 'DEMO-' + Date.now().toString().slice(-8);
+      // Saved in this browser only, so the status page can show it. Not sent to the store's system.
+      const reference = 'WEB-' + Date.now().toString().slice(-8);
       const method = form.elements['payment-method'].value;
       T.storage.set(ORDER_KEY, {
         reference,
@@ -464,7 +482,7 @@
       box.innerHTML = `
         <div class="state-panel state-error" role="alert">${icon('triangle-alert')}
           <div><strong>We couldn't find ${esc(wanted)} in this browser.</strong>
-          <p>Order lookup is not connected to the store yet, so only the last demo order placed
+          <p>Order lookup is not connected to the store yet, so only the last order placed
           on this device can be shown.</p></div></div>`;
       return;
     }
@@ -475,12 +493,12 @@
         : 'Cash on pickup — unpaid until you pay at the counter';
 
     box.innerHTML = `
-      <p class="muted">Demo order reference</p>
+      <p class="muted">Order reference</p>
       <h2 class="order-ref">${esc(order.reference)}</h2>
       <dl class="order-meta">
         <div><dt>Name</dt><dd>${esc(order.name)}</dd></div>
         <div><dt>Placed</dt><dd>${esc(T.formatDate(order.createdAt, true))}</dd></div>
-        <div><dt>Pickup status</dt><dd>${T.badge('Not sent — demo only', 'warn')}</dd></div>
+        <div><dt>Pickup status</dt><dd>${T.badge("Not yet sent to the store's system", 'warn')}</dd></div>
         <div><dt>Payment</dt><dd>${T.badge(paymentLabel, 'warn')}</dd></div>
       </dl>
       <ul class="summary-list">
@@ -497,12 +515,32 @@
 
   /* ---------- 8. Login page ---------- */
 
+  // Only same-site staff pages may be opened after sign-in (no open redirects).
+  const safeNext = (value) => (/^(admin\/[a-z-]+\.html|pos\.html)$/.test(value || '') ? value : '');
+
   function initLogin() {
     const form = $('#login-form');
     if (!form) return;
     const message = $('#login-message');
+    const submit = $('#login-submit');
+    const next = safeNext(new URLSearchParams(location.search).get('next'));
 
-    form.addEventListener('submit', (e) => {
+    const showMessage = (text, tone = 'error') => {
+      message.className = tone === 'info' ? 'form-status info' : 'form-status';
+      message.innerHTML = `${icon(tone === 'info' ? 'info' : 'triangle-alert')}<span></span>`;
+      message.querySelector('span').textContent = text;
+      message.hidden = false;
+    };
+
+    // Already signed in? Offer to continue.
+    T.auth
+      .session()
+      .then(({ user }) => {
+        if (user) showMessage(`You are signed in as ${user.name}.`, 'info');
+      })
+      .catch(() => {});
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       message.hidden = true;
       const valid = T.validateForm(form, {
@@ -512,11 +550,24 @@
       });
       if (!valid) return;
 
-      // No account is checked here. Real sign-in must happen on the server.
-      message.hidden = false;
-      message.innerHTML = `${icon('info')}<span>Sign-in is not connected yet, so no account was
-        checked. Staff sign-in will work once the store's server is set up.</span>`;
-      $('#login-password').value = '';
+      submit.disabled = true;
+      submit.textContent = 'Signing in…';
+      try {
+        const { user } = await T.auth.login($('#login-email').value.trim(), $('#login-password').value);
+        const destination = next || (user.role === 'admin' ? 'admin/index.html' : user.role === 'cashier' ? 'pos.html' : 'index.html');
+        location.href = T.assetUrl(destination);
+        return;
+      } catch (error) {
+        $('#login-password').value = '';
+        showMessage(
+          error instanceof T.OfflineError
+            ? 'Sign-in needs the store server, and it cannot be reached right now.'
+            : error.message
+        );
+      } finally {
+        submit.disabled = false;
+        submit.textContent = 'Sign in';
+      }
     });
   }
 

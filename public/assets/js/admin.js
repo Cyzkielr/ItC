@@ -1,9 +1,9 @@
 /*
- * Tindahan admin pages (public/admin/*.html) — FRONTEND DEMO.
+ * Admin pages (public/admin/*.html).
  * Needs data.js, icons.js and core.js loaded first.
  *
  * Each admin page says which screen it is with <main data-admin-page="...">.
- * Tables are drawn from Tindahan.api, so they switch to real data when the API exists.
+ * Tables are drawn from StoreApp.api; lists without a server endpoint yet start empty.
  * Forms check their fields, then report honestly that nothing could be saved yet.
  *
  * Sections:
@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  const T = window.Tindahan;
+  const T = window.StoreApp;
   const { $, $$, escapeHTML: esc, money, labels } = T;
 
   /* ---------- 1. Table helper ---------- */
@@ -303,7 +303,7 @@
       const groupSelect = filterValue('group');
       const note = $('#report-note');
 
-      // Period and channel can be shown from the sample summary. Product and category
+      // Period and channel can be shown from the sales summary. Product and category
       // breakdowns need real sales records, so they wait for the backend.
       const views = {
         period: {

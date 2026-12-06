@@ -2,9 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Point of Sale | Tindahan</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Point of Sale | Janet Store</title>
     <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
     <meta name="theme-color" content="#f3f0d8" />
     <link rel="stylesheet" href="assets/css/styles.css" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -16,10 +17,11 @@
     <header class="navbar">
       <div class="wrap navinner">
         <a class="brand" href="index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>POINT OF SALE</small></span></a
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>POINT OF SALE</small></span></a
         >
         <nav class="navlinks staff-nav" aria-label="Staff">
-          <a href="admin/index.html">Admin</a><a href="index.html">Public site</a>
+          <a href="admin/index.html">Admin</a><a href="index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
         </nav>
       </div>
     </header>
@@ -31,7 +33,6 @@
             <h1>Point of Sale</h1>
             <p>Build a sale, choose a payment method, and preview the receipt.</p>
           </div>
-          <span class="status">DEMO MODE</span>
         </div>
         <div class="pos-layout">
           <div>
@@ -56,13 +57,10 @@
             <fieldset class="choice-group" id="pos-payment-options">
               <legend class="muted">Payment method</legend>
             </fieldset>
-            <button class="btn" type="button" id="pos-complete" disabled>Complete demo sale</button
+            <button class="btn" type="button" id="pos-complete" disabled>Complete sale</button
             ><button class="btn-light" type="button" id="pos-clear" style="width: 100%; margin-top: 8px" disabled>
               Clear sale
             </button>
-            <p class="muted" style="margin-top: 13px">
-              This preview does not deduct real inventory or record a real payment.
-            </p>
           </aside>
         </div>
       </section>
@@ -73,7 +71,7 @@
     </div>
     <dialog class="sheet" id="receipt-dialog" aria-labelledby="receipt-title">
       <div class="dialog-head">
-        <h2 id="receipt-title">Demo receipt preview</h2>
+        <h2 id="receipt-title">Receipt preview</h2>
         <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="dialog-body">
@@ -87,6 +85,7 @@
     <script src="assets/js/data.js"></script>
     <script src="assets/js/icons.js"></script>
     <script src="assets/js/core.js"></script>
+    <script src="assets/js/site.js"></script>
     <script src="assets/js/pos.js"></script>
     <script src="assets/js/pwa.js"></script>
   </body>

@@ -2,14 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Tindahan Sari-Sari Store | Everyday Essentials for Pickup</title>
-    <meta name="description" content="Tindahan is a neighborhood sari-sari store. Browse snacks, drinks, pantry staples, and household essentials, then order online and pick up at the counter." />
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Janet Store | Sari-Sari Store Essentials for Pickup</title>
+    <meta name="description" content="Janet Store is a neighborhood sari-sari store. Browse snacks, drinks, pantry staples, and household essentials, then order online and pick up at the counter." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Tindahan" />
-    <meta property="og:title" content="Tindahan Sari-Sari Store | Everyday Essentials for Pickup" />
-    <meta property="og:description" content="Tindahan is a neighborhood sari-sari store. Browse snacks, drinks, pantry staples, and household essentials, then order online and pick up at the counter." />
+    <meta property="og:site_name" content="Janet Store" />
+    <meta property="og:title" content="Janet Store | Sari-Sari Store Essentials for Pickup" />
+    <meta property="og:description" content="Janet Store is a neighborhood sari-sari store. Browse snacks, drinks, pantry staples, and household essentials, then order online and pick up at the counter." />
     <meta name="twitter:card" content="summary" />
+    <meta name="application-name" content="Janet Store" />
     <meta name="theme-color" content="#f3f0d8" />
     <link rel="stylesheet" href="assets/css/styles.css" />
     <link rel="manifest" href="manifest.webmanifest" />
@@ -18,21 +19,22 @@
   </head>
   <body>
     <a class="sr-only" href="#main">Skip to content</a>
-    <div class="topline">
+    <div class="topline" data-site-topline hidden>
       <div class="wrap">
-        <span>[Barangay], [City / Municipality]</span><span>Contact: [0900 000 0000]</span>
+        <span data-site-text="info.area" data-hide-empty></span><span data-site-phone-line hidden
+          >Contact: <span data-site-text="info.phone"></span></span>
       </div>
     </div>
     <header class="navbar">
       <div class="wrap navinner">
         <a class="brand" href="index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>SARI-SARI STORE</small></span></a
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small data-site-text="identity.tagline">Sari-sari store</small></span></a
         ><button class="menu-toggle" type="button" aria-label="Menu" aria-controls="site-nav" aria-expanded="false">
           <i data-icon="menu"></i>
         </button>
         <nav class="navlinks" id="site-nav" aria-label="Main">
-          <a href="index.html" aria-current="page">Home</a><a href="products.html">Products</a
-          ><a href="visit.html">Visit Us</a>
+          <a href="index.html" data-nav="home" aria-current="page">Home</a><a href="products.html" data-nav="products">Products</a
+          ><a href="visit.html" data-nav="visit">Visit Us</a>
         </nav>
         <a class="cart-button cart-link" href="cart.html" aria-label="Shopping cart"
           ><i data-icon="shopping-cart"></i><span class="cart-label">Cart</span
@@ -41,7 +43,7 @@
       </div>
     </header>
     <main id="main">
-      <section class="hero">
+      <section class="hero" data-site-show="hero.visible">
         <div class="wrap">
           <div class="hero-panel">
             <img
@@ -52,34 +54,37 @@
               height="800"
               fetchpriority="high"
               decoding="async"
+              data-site-img="hero.image"
+              data-site-alt="hero.imageAlt"
             />
             <div class="hero-shade"></div>
             <div class="hero-content">
               <div class="hero-copy glass">
-                <span class="tag">Bukas na po</span>
-                <h1>Your <span>kanto</span> store, now on your phone.</h1>
-                <p>
+                <span class="tag" data-site-text="hero.badge" data-hide-empty>Bukas na po</span>
+                <h1 data-site-heading>Your <span>kanto</span> store, now on your phone.</h1>
+                <p data-site-text="hero.description" data-hide-empty>
                   Browse the shelves, add what you need, and pick it up at the counter. Everyday
                   essentials, sized for every budget.
                 </p>
                 <form class="home-search" id="home-search-form" action="products.html" method="get" role="search">
                   <label class="sr-only" for="home-search">Search products</label>
                   <input class="field" id="home-search" name="q" type="search" maxlength="80"
-                    placeholder="Search products, e.g. rice" autocomplete="off" />
+                    placeholder="Search products, e.g. rice" autocomplete="off" data-site-placeholder="hero.searchPlaceholder" />
                   <button class="btn" type="submit"><i data-icon="search"></i><span class="home-search-label">Search</span></button>
                 </form>
-                <a class="btn" href="products.html">Shop now　→</a>
+                <a class="btn" href="products.html" data-site-href="hero.buttonLink"
+                  ><span data-site-text="hero.buttonLabel">Shop now</span>　→</a>
               </div>
             </div>
           </div>
           <div class="facts">
-            <div class="fact glass">
+            <div class="fact glass" data-fact="location" hidden>
               <span class="fact-icon"><i data-icon="map-pin"></i></span>
-              <div><span class="fact-label">Location</span><strong>[Barangay], [City / Municipality]</strong></div>
+              <div><span class="fact-label">Location</span><strong data-fact-value></strong></div>
             </div>
-            <div class="fact glass">
+            <div class="fact glass" data-fact="hours" hidden>
               <span class="fact-icon"><i data-icon="clock"></i></span>
-              <div><span class="fact-label">Hours</span><strong>[Opening] – [Closing]</strong></div>
+              <div><span class="fact-label">Hours</span><strong data-fact-value></strong></div>
             </div>
             <div class="fact glass">
               <span class="fact-icon"><i data-icon="banknote"></i></span>
@@ -88,13 +93,13 @@
           </div>
         </div>
       </section>
-      <section class="section" aria-labelledby="highlights-title">
+      <section class="section" aria-labelledby="highlights-title" data-site-show="sections.highlights.visible">
         <div class="wrap">
           <div class="section-head">
-            <span class="eyebrow">Bakit dito</span>
-            <h2 id="highlights-title">Why shop with us</h2>
+            <span class="eyebrow" data-site-text="sections.highlights.eyebrow" data-hide-empty>Bakit dito</span>
+            <h2 id="highlights-title" data-site-text="sections.highlights.heading">Why shop with us</h2>
           </div>
-          <div class="highlights">
+          <div class="highlights" id="highlights-grid">
             <article class="highlight">
               <span class="fact-icon"><i data-icon="clock"></i></span>
               <h3>Convenience</h3>
@@ -113,76 +118,59 @@
           </div>
         </div>
       </section>
-      <section class="section" id="categories" style="padding-top: 0" aria-labelledby="categories-title">
+      <section class="section section-tight" id="categories" aria-labelledby="categories-title" data-site-show="sections.categories.visible">
         <div class="wrap">
           <div class="section-head">
-            <span class="eyebrow">Mga kategorya</span>
-            <h2 id="categories-title">What are you looking for?</h2>
-            <p class="sub">Find everyday essentials by browsing our shelves.</p>
+            <span class="eyebrow" data-site-text="sections.categories.eyebrow" data-hide-empty>Mga kategorya</span>
+            <h2 id="categories-title" data-site-text="sections.categories.heading">What are you looking for?</h2>
+            <p class="sub" data-site-text="sections.categories.description" data-hide-empty>Find everyday essentials by browsing our shelves.</p>
           </div>
           <div class="category-grid" id="category-grid"></div>
         </div>
       </section>
-      <section class="section" style="padding-top: 0" aria-labelledby="featured-title">
+      <section class="section section-tight" aria-labelledby="featured-title" data-site-show="sections.featured.visible">
         <div class="wrap">
           <div class="shelf-head">
             <div class="section-head" style="margin: 0">
-              <span class="eyebrow">Ating paninda</span>
-              <h2 id="featured-title">Featured products</h2>
-              <p class="sub">A few familiar essentials from our store.</p>
-            </div>
+            <span class="eyebrow" data-site-text="sections.featured.eyebrow" data-hide-empty>Ating paninda</span>
+            <h2 id="featured-title" data-site-text="sections.featured.heading">Featured products</h2>
+            <p class="sub" data-site-text="sections.featured.description" data-hide-empty>A few familiar essentials from our store.</p>
+          </div>
             <a class="btn" href="products.html">View all products →</a>
           </div>
           <div class="product-grid" id="featured-products"></div>
-          <div class="notice">
-            Sample catalogue: product names, prices, and availability are placeholders until the
-            store inventory is configured.
-          </div>
         </div>
       </section>
-      <section class="section visit" aria-labelledby="visit-title">
+      <section class="section visit" aria-labelledby="visit-title" data-site-show="storeSection.visible">
         <div class="wrap visit-grid">
           <div>
-            <span class="eyebrow">Kapitbahay mo</span>
-            <h2 id="visit-title" style="margin-top: 12px">Small store. Everyday convenience.</h2>
-            <p class="visit-note">
+            <span class="eyebrow" data-site-text="storeSection.eyebrow" data-hide-empty>Kapitbahay mo</span>
+            <h2 id="visit-title" style="margin-top: 12px" data-site-text="storeSection.heading">Small store. Everyday convenience.</h2>
+            <p class="visit-note" data-site-text="storeSection.description" data-hide-empty>
               Your neighborhood stop for snacks, drinks, pantry staples, and household essentials.
               Browse online and pick up your order at the counter.
             </p>
-            <a class="btn" href="visit.html">Visit our store →</a>
+            <a class="btn" href="visit.html"><span data-site-text="storeSection.buttonLabel">Visit our store</span> →</a>
           </div>
-          <div class="visit-card">
-            <div class="visit-row">
-              <span class="visit-icon"><i data-icon="map-pin"></i></span>
-              <div><small>Find us</small><strong>[Street / Block & Lot], [Barangay]</strong></div>
-            </div>
-            <div class="visit-row">
-              <span class="visit-icon"><i data-icon="clock"></i></span>
-              <div><small>Store hours</small><strong>[Opening] – [Closing]</strong></div>
-            </div>
-            <div class="visit-row">
-              <span class="visit-icon"><i data-icon="phone"></i></span>
-              <div><small>Contact</small><strong>[0900 000 0000]</strong></div>
-            </div>
-          </div>
+          <div class="visit-card" data-store-card="home" hidden></div>
         </div>
       </section>
     </main>
     <div class="stripe"></div>
-    <footer class="footer">
+    <footer class="footer" data-site-show="footer.visible">
       <div class="wrap footer-inner">
         <a class="brand" href="index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>SARI-SARI STORE</small></span></a
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small data-site-text="identity.tagline">Sari-sari store</small></span></a
         >
         <p>
-          Everyday essentials, sized for every budget. Pickup only.<br />© 2026 Tindahan. Sample
-          website template.
+          <span data-site-text="footer.description" data-hide-empty>Everyday essentials, sized for every budget. Pickup only.</span><br
+          /><span data-site-text="footer.copyright" data-hide-empty>© 2026 Janet Store</span>
         </p>
-        <p>
-          <a href="visit.html">Visit Us</a>　·　<a href="products.html">Products</a>　·　<a
-            href="login.html"
-            >Staff Login</a
-          >
+        <p class="footer-contact" data-site-footer-contact hidden></p>
+        <p class="footer-links">
+          <a href="visit.html" data-footer-link="visit">Visit Us</a
+          ><a href="products.html" data-footer-link="products">Products</a
+          ><a href="login.html" data-footer-link="login">Staff Login</a>
         </p>
       </div>
     </footer>
@@ -191,12 +179,13 @@
         <a href="index.html" aria-current="page"><i data-icon="house"></i><span>Home</span></a
         ><a href="products.html"><i data-icon="shopping-basket"></i><span>Shop</span></a
         ><a href="index.html#categories"><i data-icon="layout-grid"></i><span>Categories</span></a
-        ><a href="visit.html"><i data-icon="store"></i><span>Visit</span></a>
+        ><a href="visit.html" data-nav="visit"><i data-icon="store"></i><span>Visit</span></a>
       </nav>
     </div>
     <script src="assets/js/data.js"></script>
     <script src="assets/js/icons.js"></script>
     <script src="assets/js/core.js"></script>
+    <script src="assets/js/site.js"></script>
     <script src="assets/js/app.js"></script>
     <script src="assets/js/pwa.js"></script>
   </body>

@@ -1,14 +1,14 @@
 {
   "id": "index.html",
-  "name": "Tindahan Sari-Sari Store",
-  "short_name": "Tindahan",
+  "name": "Janet Store",
+  "short_name": "Janet Store",
   "start_url": "index.html",
   "scope": ".",
   "display": "standalone",
   "background_color": "#F3F0D8",
   "theme_color": "#0B7C74",
   "lang": "en",
-  "description": "Sari-sari store website preview. Browsing works offline; orders need a connection.",
+  "description": "Janet Store, your neighborhood sari-sari store. Browse products and order for pickup.",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",

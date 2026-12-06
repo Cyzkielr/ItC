@@ -2,108 +2,96 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Payment Verification | Tindahan</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Payment Verification | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
     <link rel="stylesheet" href="../assets/css/styles.css" />
     <link rel="manifest" href="../manifest.webmanifest" />
-    <meta name="theme-color" content="#0B7C74" />
     <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
   </head>
   <body>
+    <a class="sr-only" href="#main">Skip to content</a>
     <header class="navbar">
       <div class="wrap navinner">
-        <a class="brand" href="../index.html"
-          ><span class="brandmark">T</span><span>Tindahan<small>STORE MANAGEMENT</small></span></a
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>STORE MANAGEMENT</small></span></a
         >
-        <nav class="navlinks staff-nav">
-          <a href="../pos.html">POS</a><a href="../index.html">Public site</a>
+        <nav class="navlinks staff-nav" aria-label="Staff">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
         </nav>
       </div>
     </header>
-    <main class="wrap workspace">
-      <aside class="sidebar">
+    <main class="wrap workspace" id="main" data-admin-page="payments">
+      <nav class="sidebar" aria-label="Admin sections">
+        <div class="side-label">Workspace</div>
         <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
         ><a href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
-        ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
+        ><a href="payments.html" class="active" aria-current="page"><i data-icon="wallet"></i>Payments</a
         ><a href="users.html"><i data-icon="users"></i>Users</a
         ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a>
-      </aside>
+        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><div class="side-label">Quick access</div>
+        <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
+        ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
+      </nav>
       <section class="workspace-main">
         <div class="workspace-title">
           <div>
-            <span class="eyebrow">Admin workspace · Demo</span>
+            <span class="eyebrow">Admin workspace</span>
             <h1>Payment Verification</h1>
-            <p>Review GCash and Maya payment references.</p>
+            <p>Review GCash payment references. Staff verify every GCash payment by hand.</p>
           </div>
-          <span class="status warn">SAMPLE DATA</span>
         </div>
         <div class="workspace-actions">
-          <input
-            class="field admin-search"
-            placeholder="Search this table..."
-            oninput="
-              document
-                .querySelectorAll('tbody tr')
-                .forEach(
-                  (r) => (r.hidden = !r.innerText.toLowerCase().includes(this.value.toLowerCase()))
-                )
-            "
-          /><button
-            class="btn-light"
-            onclick="alert('This action is a preview only. Backend operations are not connected.')"
-          >
-            <i data-icon="plus"></i>
-            Add new
-          </button>
+          <div class="toolbar-field">
+            <label for="table-search">Search this table</label>
+            <input class="field admin-search" id="table-search" type="search" data-table-search
+              placeholder="Search..." autocomplete="off" />
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-status">Payment status</label>
+            <select class="field" id="filter-status" data-table-filter="status"><option value="all">All statuses</option><option value="pending">Pending review</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select>
+          </div>
         </div>
         <div class="data-panel">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Order</th>
-                <th>Method</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>GC-728419</td>
-                <td>ORD-1045</td>
-                <td>GCash</td>
-                <td>₱148.00</td>
-                <td><span class="status warn">Pending review</span></td>
-              </tr>
-              <tr>
-                <td>MY-982144</td>
-                <td>ORD-1042</td>
-                <td>Maya</td>
-                <td>₱326.00</td>
-                <td><span class="status">Verified</span></td>
-              </tr>
-              <tr>
-                <td>GC-501773</td>
-                <td>ORD-1039</td>
-                <td>GCash</td>
-                <td>₱215.00</td>
-                <td><span class="status danger">Rejected</span></td>
-              </tr>
-            </tbody>
-          </table>
+          <table class="data-table" id="payments-table"><caption class="sr-only">GCash payments</caption></table>
         </div>
-        <div class="notice">
-          Demonstration records only. Changes, permissions, stock movements, and payments are not
-          saved to a server.
-        </div>
+
       </section>
     </main>
-    <script src="../assets/js/pwa.js"></script>
+    <dialog class="sheet" id="review-dialog" aria-labelledby="review-title">
+      <div class="dialog-head">
+        <h2 id="review-title">Review GCash payment</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body">
+        <div id="review-summary"></div>
+        <p><strong>Before verifying:</strong></p>
+        <ul class="checklist">
+          <li>Check the store's own GCash account history, not a screenshot from the customer.</li>
+          <li>Confirm a received payment matches this reference number and the exact amount.</li>
+          <li>A reference number alone is not proof of payment.</li>
+          <li>Never ask a customer for their MPIN, OTP, or password.</li>
+        </ul>
+        <div class="form-status" role="alert" hidden></div>
+        <div class="dialog-actions">
+          <button class="btn-light" type="button" data-review-decision="reject">Reject</button
+          ><button class="btn" type="button" data-review-decision="verify">Mark as verified</button>
+        </div>
+      </div>
+    </dialog>
+    <script src="../assets/js/data.js"></script>
     <script src="../assets/js/icons.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/pwa.js"></script>
   </body>
 </html>

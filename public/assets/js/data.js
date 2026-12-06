@@ -1,23 +1,16 @@
 /*
- * SAMPLE DATA — static preview only.
+ * Fallback data for when the PHP API is not running (for example a static preview).
+ * With the API running, the catalogue comes from the database instead
+ * (products, categories and inventory), so admins manage it there.
  *
- * Every name, price, stock level, person and record below is a placeholder.
- * None of it is real store data, and nothing here is saved anywhere.
+ * Store details and page text are NOT here: they live in Website Content
+ * (Admin > Website Content; defaults in assets/data/site-content.json).
+ * Staff records (orders, payments, users, sales) are never invented: those
+ * lists stay empty until their server endpoints exist.
  *
- * Pages do not read this object directly. They go through Tindahan.api
- * (core.js), which is the single place to change when the PHP API is ready.
- * Field names follow database/schema.sql, written in camelCase.
+ * Pages read this only through StoreApp.api (core.js).
  */
-window.TINDAHAN_SAMPLE = {
-  // Bracketed values are placeholders until the owner confirms the real details.
-  store: {
-    name: 'Tindahan',
-    address: '[Street / Block & Lot], [Barangay], [City / Municipality]',
-    phone: '[0900 000 0000]',
-    email: '[hello@yourstore.ph]',
-    hours: '[Opening] – [Closing]',
-  },
-
+window.STORE_FALLBACK_DATA = {
   // The only approved payment methods.
   paymentMethods: [
     {
@@ -34,7 +27,7 @@ window.TINDAHAN_SAMPLE = {
     },
   ],
 
-  // [id (slug), name, icon]
+  // [id (slug), name, icon] — the icon is also used when the API provides the category.
   categories: [
     ['snacks', 'Snacks & Biscuits', 'cookie'],
     ['beverages', 'Soft Drinks & Beverages', 'cup-soda'],
@@ -45,9 +38,9 @@ window.TINDAHAN_SAMPLE = {
     ['household', 'Household Essentials', 'spray-can'],
     ['condiments', 'Condiments & Seasonings', 'flask-conical'],
     ['candies', 'Candies & Sweets', 'candy'],
-  ].map(([id, name, icon]) => ({ id, name, icon })),
+  ].map(([id, name, icon], index) => ({ id, name, icon, description: '', image: '', sortOrder: index + 1 })),
 
-  // [id, sku, name, unit, price, categoryId, image, inStock]
+  // Same products as database/seed.sql. [id, sku, name, unit, price, categoryId, image, inStock]
   products: [
     ['p-chips', 'SKU-001', 'Potato Chips', 'Small pack', 18, 'snacks', 'snack-chips.webp', true],
     ['p-soda', 'SKU-002', 'Soft Drink', 'Glass bottle', 25, 'beverages', 'soft-drink.webp', true],
@@ -65,48 +58,15 @@ window.TINDAHAN_SAMPLE = {
     unit,
     price,
     categoryId,
-    image,
+    image: 'assets/images/products/' + image,
     inStock,
   })),
 
-  inventory: [
-    { productId: 'p-chips', onHand: 42, reserved: 3, lowStockThreshold: 5 },
-    { productId: 'p-soda', onHand: 8, reserved: 2, lowStockThreshold: 10 },
-    { productId: 'p-noodles', onHand: 56, reserved: 5, lowStockThreshold: 10 },
-    { productId: 'p-canned', onHand: 4, reserved: 1, lowStockThreshold: 5 },
-  ],
-
-  // status: pending | confirmed | ready | completed | cancelled (orders.status)
-  // paymentStatus: unpaid | pending | verified | rejected (kept separate from status)
-  orders: [
-    { reference: 'ORD-1048', customer: 'Maria Santos', itemCount: 6, total: 385, status: 'pending', paymentMethod: 'cash', paymentStatus: 'unpaid', createdAt: '2026-11-24T10:42:00+08:00' },
-    { reference: 'ORD-1047', customer: 'Juan Dela Cruz', itemCount: 4, total: 214, status: 'ready', paymentMethod: 'cash', paymentStatus: 'unpaid', createdAt: '2026-11-24T10:18:00+08:00' },
-    { reference: 'ORD-1046', customer: 'Angela Reyes', itemCount: 9, total: 562, status: 'completed', paymentMethod: 'cash', paymentStatus: 'verified', createdAt: '2026-11-24T09:56:00+08:00' },
-    { reference: 'ORD-1045', customer: 'Carlo Mendoza', itemCount: null, total: 148, status: 'pending', paymentMethod: 'gcash', paymentStatus: 'pending', createdAt: '2026-11-24T09:31:00+08:00' },
-  ],
-
-  transactions: [
-    { reference: 'TXN-2081', channel: 'pos', cashier: 'A. Rivera', total: 385, status: 'completed' },
-    { reference: 'TXN-2080', channel: 'online', cashier: null, total: 214, status: 'completed' },
-    { reference: 'TXN-2079', channel: 'pos', cashier: 'M. Cruz', total: 562, status: 'completed' },
-  ],
-
-  // status: pending | verified | rejected (payments.status)
-  payments: [
-    { reference: 'GC-728419', orderReference: 'ORD-1045', method: 'gcash', amount: 148, status: 'pending' },
-    { reference: 'GC-982144', orderReference: 'ORD-1042', method: 'gcash', amount: 326, status: 'verified' },
-    { reference: 'GC-501773', orderReference: 'ORD-1039', method: 'gcash', amount: 215, status: 'rejected' },
-  ],
-
-  users: [
-    { name: 'Store Admin', email: 'admin@tindahan.test', role: 'admin', createdAt: '2026-11-02', active: true },
-    { name: 'Alex Rivera', email: 'cashier@tindahan.test', role: 'cashier', createdAt: '2026-11-05', active: true },
-    { name: 'Maria Santos', email: 'customer@example.test', role: 'customer', createdAt: '2026-11-12', active: true },
-  ],
-
-  salesSummary: [
-    { period: 'Today', pos: 2740, online: 1540, orders: 12 },
-    { period: 'This week', pos: 16280, online: 8450, orders: 78 },
-    { period: 'This month', pos: 61400, online: 32100, orders: 296 },
-  ],
+  // Staff records have no server endpoints yet. Nothing is invented here.
+  inventory: [],
+  orders: [],
+  transactions: [],
+  payments: [],
+  users: [],
+  salesSummary: [],
 };

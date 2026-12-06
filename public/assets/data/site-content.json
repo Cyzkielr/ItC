@@ -1,0 +1,117 @@
+{
+  "identity": {
+    "storeName": "Janet Store",
+    "tagline": "Sari-sari store",
+    "logoText": "J",
+    "logoImage": "",
+    "description": "Your neighborhood sari-sari store for snacks, drinks, pantry staples, and household essentials. Order online and pick up at the counter."
+  },
+  "info": {
+    "address": "",
+    "area": "",
+    "phone": "",
+    "email": "",
+    "openDays": "",
+    "openingTime": "",
+    "closingTime": "",
+    "closedDays": ""
+  },
+  "hero": {
+    "visible": true,
+    "badge": "Bukas na po",
+    "heading": "Your kanto store, now on your phone.",
+    "highlight": "kanto",
+    "description": "Browse the shelves, add what you need, and pick it up at the counter. Everyday essentials, sized for every budget.",
+    "image": "assets/images/hero-products.webp",
+    "imageAlt": "Everyday sari-sari store products arranged on a woven mat",
+    "searchPlaceholder": "Search products, e.g. rice",
+    "buttonLabel": "Shop now",
+    "buttonLink": "products.html"
+  },
+  "sections": {
+    "highlights": {
+      "visible": true,
+      "eyebrow": "Bakit dito",
+      "heading": "Why shop with us"
+    },
+    "categories": {
+      "visible": true,
+      "eyebrow": "Mga kategorya",
+      "heading": "What are you looking for?",
+      "description": "Find everyday essentials by browsing our shelves."
+    },
+    "featured": {
+      "visible": true,
+      "eyebrow": "Ating paninda",
+      "heading": "Featured products",
+      "description": "A few familiar essentials from our store."
+    }
+  },
+  "highlights": [
+    {
+      "id": "convenience",
+      "title": "Convenience",
+      "description": "Browse from your phone, place a pickup order, and collect it at the counter.",
+      "icon": "clock",
+      "visible": true
+    },
+    {
+      "id": "variety",
+      "title": "Product Variety",
+      "description": "Snacks, drinks, pantry staples, toiletries, and household essentials on one shelf.",
+      "icon": "shopping-basket",
+      "visible": true
+    },
+    {
+      "id": "accessibility",
+      "title": "Neighborhood Accessibility",
+      "description": "Right in the neighborhood, for the everyday things you run out of.",
+      "icon": "house",
+      "visible": true
+    }
+  ],
+  "storeSection": {
+    "visible": true,
+    "eyebrow": "Kapitbahay mo",
+    "heading": "Small store. Everyday convenience.",
+    "description": "Your neighborhood stop for snacks, drinks, pantry staples, and household essentials. Browse online and pick up your order at the counter.",
+    "buttonLabel": "Visit our store",
+    "image": "",
+    "imageAlt": ""
+  },
+  "visitPage": {
+    "eyebrow": "Kapitbahay mo",
+    "heading": "Come by and say hello.",
+    "description": "We are your neighborhood stop for daily essentials. Visit the store to shop in person or pick up an order placed online.",
+    "photosHeading": "Storefront photos",
+    "photosDescription": "So you know what to look for when you arrive.",
+    "photos": [
+      { "image": "", "alt": "" },
+      { "image": "", "alt": "" },
+      { "image": "", "alt": "" }
+    ],
+    "landmarksHeading": "Nearby landmarks",
+    "landmarksDescription": "Look for us near these places.",
+    "landmarks": []
+  },
+  "footer": {
+    "visible": true,
+    "description": "Everyday essentials, sized for every budget. Pickup only.",
+    "copyright": "© 2026 Janet Store",
+    "showContact": true,
+    "links": {
+      "visit": true,
+      "products": true,
+      "login": true
+    }
+  },
+  "navigation": [
+    { "id": "home", "label": "Home", "visible": true },
+    { "id": "products", "label": "Products", "visible": true },
+    { "id": "visit", "label": "Visit Us", "visible": true }
+  ],
+  "appearance": {
+    "highlightColor": "deep",
+    "banigStripe": true
+  }
+}
