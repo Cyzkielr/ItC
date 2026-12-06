@@ -1,62 +1,589 @@
-const $ = (s, r = document) => r.querySelector(s),
-  $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const money = n => n > 0 ? '₱' + Number(n).toFixed(2) : '₱ --.--';
-const cartKey = 'tindahan_demo_cart';
-const getCart = () => JSON.parse(localStorage.getItem(cartKey) || '{}');
-const saveCart = c => { localStorage.setItem(cartKey, JSON.stringify(c));
-  updateCartCount() };
-const updateCartCount = () => { const n = Object.values(getCart()).reduce((a, b) => a + b, 0);
-  $$('[data-cart-count]').forEach(x => x.textContent = n) };
-const addToCart = id => { const p = STORE_DATA.products.find(x => x.id === id); if (!p || !p.stock) return; const c = getCart();
-  c[id] = (c[id] || 0) + 1;
-  saveCart(c);
-  toast('Added to cart') };
-const toast = msg => { let el = $('#toast'); if (!el) { el = document.createElement('div');
-    el.id = 'toast';
-    el.style.cssText = 'position:fixed;z-index:100;bottom:90px;left:50%;transform:translateX(-50%);background:#25252b;color:#f3f0d8;padding:12px 18px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px #0003';
-    document.body.append(el) } el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => el.classList.add('hidden'), 1800) };
+/*
+ * Tindahan storefront (all public pages and the login page).
+ * Needs data.js, icons.js and core.js loaded first.
+ *
+ * Sections:
+ *   1. Cart (saved in this browser only)
+ *   2. Rendering helpers
+ *   3. Home page
+ *   4. Products page
+ *   5. Cart page
+ *   6. Checkout page
+ *   7. Order status page
+ *   8. Login page
+ *   9. Start-up
+ *
+ * Nothing on these pages is sent to a server yet. Every demo action says so.
+ */
+(function () {
+  'use strict';
 
-function productCard(p) { const c = STORE_DATA.categories.find(x => x[0] === p.category); return `<article class="product-card"><div class="product-image"><img src="assets/images/products/${p.image}" alt="${p.name}" loading="lazy"></div><div class="product-info"><div class="cat">${c?.[1]||'Product'}</div><h3>${p.name}</h3><div class="unit">${p.unit}</div><div class="product-bottom"><span class="price">${money(p.price)}</span>${p.stock?`<button class="add-btn" data-add="${p.id}">${icon('plus')} Add</button>`:`<span class="out">OUT OF STOCK</span>`}</div></div></article>` }
+  const T = window.Tindahan;
+  const { $, $$, escapeHTML: esc, money } = T;
 
-function renderProducts(target, items) { if (!target) return;
-  target.innerHTML = items.length ? items.map(productCard).join('') : '<div class="panel" style="grid-column:1/-1;text-align:center;padding:45px">No products found. Try another search or category.</div>' }
+  /* ---------- 1. Cart ---------- */
 
-function initHome() { const cats = $('#category-grid'); if (cats) { cats.innerHTML = STORE_DATA.categories.map(c => `<button class="category" data-category="${c[0]}"><span class="emoji">${icon(c[2])}</span><span>${c[1]}</span></button>`).join('');
-    cats.addEventListener('click', e => { const b = e.target.closest('[data-category]'); if (b) { location.href = 'products.html?category=' + encodeURIComponent(b.dataset.category) } }) } renderProducts($('#featured-products'), STORE_DATA.products.slice(0, 4)) }
+  const CART_KEY = 'tindahan_demo_cart'; // { productId: quantity }
+  const ORDER_KEY = 'tindahan_last_order'; // the last demo order placed in this browser
+  const MAX_QTY = 99;
 
-function initCatalog() { const grid = $('#catalog-grid'); if (!grid) return; const search = $('#product-search'),
-    filter = $('#category-filter'),
-    sort = $('#sort-products');
-  filter.innerHTML = '<option value="all">All categories</option>' + STORE_DATA.categories.map(c => `<option value="${c[0]}">${c[1]}</option>`).join(''); const params = new URLSearchParams(location.search); if (params.has('q')) search.value = params.get('q'); if (params.has('category')) filter.value = params.get('category'); const update = () => { let a = STORE_DATA.products.filter(p => (filter.value === 'all' || p.category === filter.value) && p.name.toLowerCase().includes(search.value.toLowerCase())); if (sort.value === 'az') a.sort((x, y) => x.name.localeCompare(y.name)); if (sort.value === 'za') a.sort((x, y) => y.name.localeCompare(x.name)); if (sort.value === 'low') a.sort((x, y) => x.price - y.price); if (sort.value === 'high') a.sort((x, y) => y.price - x.price);
-    renderProducts(grid, a);
-    $('#result-count').textContent = `${a.length} ${a.length===1?'item':'items'} found` };
-  [search, filter, sort].forEach(x => x.addEventListener('input', update));
-  $('#clear-filters')?.addEventListener('click', () => { search.value = '';
-    filter.value = 'all';
-    sort.value = 'default';
-    update() });
-  update() }
+  const isValidQty = (qty) => Number.isInteger(qty) && qty >= 1 && qty <= MAX_QTY;
+  const isCartShape = (value) =>
+    value !== null && typeof value === 'object' && !Array.isArray(value);
 
-function renderCart() { const box = $('#cart-lines'); if (!box) return; const c = getCart(); const entries = Object.entries(c).filter(([id, q]) => q > 0); if (!entries.length) { box.innerHTML = '<div class="panel">Your cart is empty. <a href="products.html" style="color:var(--deep);font-weight:800">Browse products →</a></div>';
-    $('#cart-total').textContent = '₱0.00'; return } let total = 0;
-  box.innerHTML = entries.map(([id, q]) => { const p = STORE_DATA.products.find(x => x.id === id); if (!p) return '';
-    total += p.price * q; return `<div class="cart-line"><div><strong>${p.name}</strong><div class="unit">${p.unit} · ${money(p.price)}</div></div><div class="qty"><button data-qty="${id}" data-delta="-1">${icon('minus')}</button><strong>${q}</strong><button data-qty="${id}" data-delta="1">${icon('plus')}</button></div><strong class="line-price">${money(p.price*q)}</strong></div>` }).join('');
-  $('#cart-total').textContent = money(total) }
-document.addEventListener('click', e => { const add = e.target.closest('[data-add]'); if (add) addToCart(add.dataset.add); const q = e.target.closest('[data-qty]'); if (q) { const c = getCart(),
-      id = q.dataset.qty;
-    c[id] = (c[id] || 0) + Number(q.dataset.delta); if (c[id] <= 0) delete c[id];
-    saveCart(c);
-    renderCart() } if (e.target.closest('[data-clear-cart]')) { saveCart({});
-    renderCart() } if (e.target.closest('.menu-toggle')) $('.navlinks')?.classList.toggle('open') });
-document.addEventListener('DOMContentLoaded', () => { updateCartCount();
-  initHome();
-  initCatalog();
-  renderCart();
-  $('#checkout-form')?.addEventListener('submit', e => { e.preventDefault(); const ref = 'PICK-' + Date.now().toString().slice(-8);
-    localStorage.setItem('tindahan_last_order', JSON.stringify({ ref, at: new Date().toISOString(), name: $('#customer-name').value }));
-    saveCart({});
-    location.href = 'order-status.html?ref=' + ref }); const ref = new URLSearchParams(location.search).get('ref'); if (ref) { $('#order-reference')?.replaceChildren(document.createTextNode(ref)) } $('#demo-search')?.addEventListener('submit', e => { e.preventDefault();
-    location.href = 'products.html?q=' + encodeURIComponent($('#home-search').value) }) });
+  // Reads the cart and quietly drops any broken entries.
+  function getCart() {
+    const saved = T.storage.get(CART_KEY, {}, isCartShape);
+    const cart = {};
+    Object.entries(saved).forEach(([id, qty]) => {
+      if (isValidQty(qty)) cart[id] = qty;
+    });
+    return cart;
+  }
+
+  function saveCart(cart) {
+    T.storage.set(CART_KEY, cart);
+    updateCartCount();
+  }
+
+  // Counts only products that still exist, so old or edited saved data never inflates the badge.
+  async function updateCartCount() {
+    let products = [];
+    try {
+      products = await T.api.getProducts();
+    } catch (error) {
+      console.error(error);
+    }
+    const count = cartLines(products).reduce((sum, line) => sum + line.qty, 0);
+    $$('[data-cart-count]').forEach((el) => (el.textContent = count));
+    $$('.cart-link').forEach((el) =>
+      el.setAttribute('aria-label', `Shopping cart, ${count} ${count === 1 ? 'item' : 'items'}`)
+    );
+  }
+
+  // Changes one product's quantity. Returns false when the change is not allowed.
+  function setQuantity(productId, qty) {
+    const cart = getCart();
+    if (qty <= 0) delete cart[productId];
+    else if (!isValidQty(qty)) return false;
+    else cart[productId] = qty;
+    saveCart(cart);
+    return true;
+  }
+
+  // Joins the saved cart with current product data. Unknown products are dropped.
+  function cartLines(products, cart = getCart()) {
+    return Object.entries(cart)
+      .map(([id, qty]) => {
+        const product = products.find((p) => p.id === id);
+        return product ? { product, qty, lineTotal: product.price * qty } : null;
+      })
+      .filter(Boolean);
+  }
+
+  const cartTotal = (lines) => lines.reduce((sum, line) => sum + line.lineTotal, 0);
+
+  /* ---------- 2. Rendering helpers ---------- */
+
+  const categoryName = (categories, id) => categories.find((c) => c.id === id)?.name || 'Product';
+
+  function productCard(product, categories) {
+    const action = product.inStock
+      ? `<button class="add-btn" type="button" data-add="${esc(product.id)}"
+           aria-label="Add ${esc(product.name)} to cart">${icon('plus')} Add</button>`
+      : `<button class="add-btn" type="button" disabled>Unavailable</button>`;
+    const stock = product.inStock
+      ? '<span class="stock in">In stock</span>'
+      : '<span class="stock out">Out of stock</span>';
+
+    return `
+      <article class="product-card">
+        <div class="product-image">
+          <img src="assets/images/products/${esc(product.image)}" alt="${esc(product.name)}"
+            width="800" height="800" loading="lazy" decoding="async">
+        </div>
+        <div class="product-info">
+          <div class="cat">${esc(categoryName(categories, product.categoryId))}</div>
+          <h3>${esc(product.name)}</h3>
+          <div class="unit">${esc(product.unit)}</div>
+          ${stock}
+          <div class="product-bottom">
+            <span class="price">${money(product.price)}</span>
+            ${action}
+          </div>
+        </div>
+      </article>`;
+  }
+
+  // Shows a short message in place of content that could not load.
+  const errorBlock = (message) => `
+    <div class="panel state-panel state-error" role="alert">
+      ${icon('triangle-alert')}<span>${esc(message)}</span>
+    </div>`;
+
+  /* ---------- 3. Home page ---------- */
+
+  async function initHome() {
+    const categoryGrid = $('#category-grid');
+    const featured = $('#featured-products');
+
+    $('#home-search-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const query = $('#home-search').value.trim();
+      location.href = 'products.html' + (query ? '?q=' + encodeURIComponent(query) : '');
+    });
+
+    if (!categoryGrid && !featured) return;
+    try {
+      const [categories, products] = await Promise.all([T.api.getCategories(), T.api.getProducts()]);
+      if (categoryGrid) {
+        categoryGrid.innerHTML = categories
+          .map(
+            (c) => `
+              <a class="category" href="products.html?category=${encodeURIComponent(c.id)}">
+                <span class="category-icon">${icon(c.icon)}</span>
+                <span>${esc(c.name)}</span>
+              </a>`
+          )
+          .join('');
+      }
+      if (featured) {
+        featured.innerHTML = products.slice(0, 4).map((p) => productCard(p, categories)).join('');
+      }
+    } catch (error) {
+      console.error(error);
+      if (featured) featured.innerHTML = errorBlock('Products could not be loaded. Please refresh the page.');
+    }
+  }
+
+  /* ---------- 4. Products page ---------- */
+
+  const SORTERS = {
+    default: null,
+    az: (a, b) => a.name.localeCompare(b.name),
+    za: (a, b) => b.name.localeCompare(a.name),
+    low: (a, b) => a.price - b.price || a.name.localeCompare(b.name),
+    high: (a, b) => b.price - a.price || a.name.localeCompare(b.name),
+  };
+
+  // Pure filtering, kept apart from the page so it is easy to test and reuse.
+  function filterProducts(products, { query, category, sort }) {
+    const q = query.trim().toLowerCase();
+    const results = products.filter(
+      (p) => (category === 'all' || p.categoryId === category) && p.name.toLowerCase().includes(q)
+    );
+    const sorter = SORTERS[sort];
+    return sorter ? results.sort(sorter) : results;
+  }
+
+  async function initCatalog() {
+    const grid = $('#catalog-grid');
+    if (!grid) return;
+
+    const search = $('#product-search');
+    const categoryFilter = $('#category-filter');
+    const sortSelect = $('#sort-products');
+    const resultCount = $('#result-count');
+
+    let categories;
+    let products;
+    try {
+      [categories, products] = await Promise.all([T.api.getCategories(), T.api.getProducts()]);
+    } catch (error) {
+      console.error(error);
+      grid.innerHTML = errorBlock('Products could not be loaded. Please refresh the page.');
+      resultCount.textContent = '';
+      return;
+    }
+
+    categoryFilter.innerHTML =
+      '<option value="all">All categories</option>' +
+      categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+
+    // Read ?q=, ?category= and ?sort= from the link. Unknown values fall back to the defaults.
+    const params = new URLSearchParams(location.search);
+    search.value = (params.get('q') || '').slice(0, 80);
+    const wantedCategory = params.get('category');
+    categoryFilter.value = categories.some((c) => c.id === wantedCategory) ? wantedCategory : 'all';
+    sortSelect.value = params.get('sort') in SORTERS ? params.get('sort') : 'default';
+
+    // Keep the current filters in the address bar, so refresh and Back keep them.
+    const syncUrl = () => {
+      const next = new URLSearchParams();
+      if (search.value.trim()) next.set('q', search.value.trim());
+      if (categoryFilter.value !== 'all') next.set('category', categoryFilter.value);
+      if (sortSelect.value !== 'default') next.set('sort', sortSelect.value);
+      const query = next.toString();
+      history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+    };
+
+    const update = () => {
+      const results = filterProducts(products, {
+        query: search.value,
+        category: categoryFilter.value,
+        sort: sortSelect.value,
+      });
+
+      if (results.length) {
+        grid.innerHTML = results.map((p) => productCard(p, categories)).join('');
+      } else {
+        grid.innerHTML = `
+          <div class="panel state-panel">
+            ${icon('search')}
+            <div>
+              <strong>No products found.</strong>
+              <p>Try another word, or show every category.</p>
+              <button class="btn-light" type="button" data-clear-filters>Clear filters</button>
+            </div>
+          </div>`;
+      }
+      resultCount.textContent = `${results.length} ${results.length === 1 ? 'item' : 'items'} found`;
+      syncUrl();
+    };
+
+    const clearFilters = () => {
+      search.value = '';
+      categoryFilter.value = 'all';
+      sortSelect.value = 'default';
+      update();
+      search.focus();
+    };
+
+    search.addEventListener('input', update);
+    categoryFilter.addEventListener('change', update);
+    sortSelect.addEventListener('change', update);
+    $('#clear-filters')?.addEventListener('click', clearFilters);
+    grid.addEventListener('click', (e) => {
+      if (e.target.closest('[data-clear-filters]')) clearFilters();
+    });
+
+    update();
+  }
+
+  /* ---------- 5. Cart page ---------- */
+
+  async function renderCart() {
+    const box = $('#cart-lines');
+    if (!box) return;
+
+    let lines;
+    try {
+      lines = cartLines(await T.api.getProducts());
+    } catch (error) {
+      console.error(error);
+      box.innerHTML = errorBlock('Your cart could not be loaded. Please refresh the page.');
+      return;
+    }
+
+    const checkoutLink = $('#checkout-link');
+    const isEmpty = !lines.length;
+    checkoutLink?.classList.toggle('is-disabled', isEmpty);
+    checkoutLink?.setAttribute('aria-disabled', String(isEmpty));
+    $('[data-clear-cart]')?.toggleAttribute('disabled', isEmpty);
+
+    if (isEmpty) {
+      box.innerHTML = `
+        <div class="state-panel">
+          ${icon('shopping-basket')}
+          <div>
+            <strong>Your cart is empty.</strong>
+            <p><a class="text-link" href="products.html">Browse products →</a></p>
+          </div>
+        </div>`;
+      $('#cart-total').textContent = money(0);
+      return;
+    }
+
+    box.innerHTML = lines
+      .map(
+        ({ product, qty, lineTotal }) => `
+          <div class="cart-line">
+            <div>
+              <strong>${esc(product.name)}</strong>
+              <div class="unit">${esc(product.unit)} · ${money(product.price)} each</div>
+            </div>
+            <div class="qty" role="group" aria-label="Quantity of ${esc(product.name)}">
+              <button type="button" data-qty="${esc(product.id)}" data-delta="-1"
+                aria-label="Remove one ${esc(product.name)}">${icon('minus')}</button>
+              <output aria-live="polite">${qty}</output>
+              <button type="button" data-qty="${esc(product.id)}" data-delta="1"
+                aria-label="Add one ${esc(product.name)}" ${qty >= MAX_QTY ? 'disabled' : ''}>${icon('plus')}</button>
+              <button type="button" class="qty-remove" data-remove="${esc(product.id)}"
+                aria-label="Remove ${esc(product.name)} from cart">${icon('trash-2')}</button>
+            </div>
+            <strong class="line-price">${money(lineTotal)}</strong>
+          </div>`
+      )
+      .join('');
+
+    $('#cart-total').textContent = money(cartTotal(lines));
+  }
+
+  /* ---------- 6. Checkout page ---------- */
+
+  const PHONE_PATTERN = /^(09\d{9}|\+639\d{9})$/; // 09XXXXXXXXX or +639XXXXXXXXX
+  const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const summaryHTML = (lines) =>
+    lines
+      .map(
+        ({ product, qty, lineTotal }) => `
+          <li>
+            <span>${esc(product.name)} <span class="muted">× ${qty}</span></span>
+            <span>${money(lineTotal)}</span>
+          </li>`
+      )
+      .join('');
+
+  async function initCheckout() {
+    const form = $('#checkout-form');
+    if (!form) return;
+
+    const summary = $('#checkout-summary');
+    const submit = $('#place-order');
+    const options = $('#payment-options');
+    const note = $('#payment-note');
+
+    let products;
+    let methods;
+    try {
+      [products, methods] = await Promise.all([T.api.getProducts(), T.api.getPaymentMethods()]);
+    } catch (error) {
+      console.error(error);
+      summary.innerHTML = errorBlock('Your order could not be loaded. Please refresh the page.');
+      submit.disabled = true;
+      return;
+    }
+
+    // Order summary (recalculated from current product data, never from saved totals).
+    const showSummary = () => {
+      const lines = cartLines(products);
+      const isEmpty = !lines.length;
+      summary.innerHTML = isEmpty
+        ? `<div class="state-panel">${icon('shopping-basket')}
+             <div><strong>Your cart is empty.</strong>
+             <p>Add products before placing a pickup order.
+             <a class="text-link" href="products.html">Browse products →</a></p></div></div>`
+        : `<ul class="summary-list">${summaryHTML(lines)}</ul>`;
+      $('#checkout-total').textContent = money(cartTotal(lines));
+      submit.disabled = isEmpty;
+      return lines;
+    };
+    showSummary();
+
+    // Payment choices come from the approved list: Cash on pickup and GCash only.
+    // Added after the fieldset's <legend>, which must stay as the group's label.
+    options.insertAdjacentHTML(
+      'beforeend',
+      methods
+        .map(
+          (m, i) => `
+            <label class="choice">
+              <input type="radio" name="payment-method" value="${esc(m.id)}" ${i === 0 ? 'checked' : ''}>
+              <span>${esc(m.label)}</span>
+            </label>`
+        )
+        .join('')
+    );
+    const showNote = () => {
+      const chosen = methods.find((m) => m.id === form.elements['payment-method'].value);
+      note.textContent = chosen ? chosen.note : '';
+    };
+    options.addEventListener('change', showNote);
+    showNote();
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const lines = showSummary();
+      if (!lines.length) {
+        T.toast('Your cart is empty.', 'error');
+        return;
+      }
+
+      const valid = T.validateForm(form, {
+        'customer-name': (v) =>
+          !v ? 'Please enter your full name.' : v.length < 2 ? 'Name is too short.' : '',
+        'customer-phone': (v) =>
+          !v
+            ? 'Please enter your mobile number.'
+            : !PHONE_PATTERN.test(v.replace(/[\s-]/g, ''))
+              ? 'Use a PH mobile number, for example 0917 123 4567.'
+              : '',
+        'customer-email': (v) => (v && !EMAIL_PATTERN.test(v) ? 'Please check the email address.' : ''),
+      });
+      if (!valid) return;
+
+      submit.disabled = true;
+      submit.textContent = 'Placing demo order…';
+
+      // DEMO ONLY: saved in this browser so the status page can show it. Not sent to the store.
+      const reference = 'DEMO-' + Date.now().toString().slice(-8);
+      const method = form.elements['payment-method'].value;
+      T.storage.set(ORDER_KEY, {
+        reference,
+        createdAt: new Date().toISOString(),
+        name: $('#customer-name').value.trim(),
+        paymentMethod: method,
+        paymentStatus: method === 'gcash' ? 'pending' : 'unpaid',
+        items: lines.map(({ product, qty }) => ({
+          name: product.name,
+          unit: product.unit,
+          price: product.price,
+          qty,
+        })),
+        total: cartTotal(lines),
+      });
+      saveCart({});
+      location.href = 'order-status.html?ref=' + encodeURIComponent(reference);
+    });
+  }
+
+  /* ---------- 7. Order status page ---------- */
+
+  const isOrderShape = (o) =>
+    o && typeof o.reference === 'string' && Array.isArray(o.items) && Number.isFinite(o.total);
+
+  function initOrderStatus() {
+    const box = $('#order-details');
+    if (!box) return;
+
+    const wanted = (new URLSearchParams(location.search).get('ref') || '').trim().toUpperCase();
+    const lookup = $('#order-lookup');
+    if (lookup) $('#lookup-ref').value = wanted;
+
+    if (!wanted) {
+      box.innerHTML = `
+        <div class="state-panel">${icon('receipt')}
+          <div><strong>Enter your order reference.</strong>
+          <p>You can find it on the confirmation screen after checkout.</p></div></div>`;
+      return;
+    }
+
+    const order = T.storage.get(ORDER_KEY, null, isOrderShape);
+    if (!order || order.reference !== wanted) {
+      box.innerHTML = `
+        <div class="state-panel state-error" role="alert">${icon('triangle-alert')}
+          <div><strong>We couldn't find ${esc(wanted)} in this browser.</strong>
+          <p>Order lookup is not connected to the store yet, so only the last demo order placed
+          on this device can be shown.</p></div></div>`;
+      return;
+    }
+
+    const paymentLabel =
+      order.paymentMethod === 'gcash'
+        ? 'GCash — awaiting staff verification'
+        : 'Cash on pickup — unpaid until you pay at the counter';
+
+    box.innerHTML = `
+      <p class="muted">Demo order reference</p>
+      <h2 class="order-ref">${esc(order.reference)}</h2>
+      <dl class="order-meta">
+        <div><dt>Name</dt><dd>${esc(order.name)}</dd></div>
+        <div><dt>Placed</dt><dd>${esc(T.formatDate(order.createdAt, true))}</dd></div>
+        <div><dt>Pickup status</dt><dd>${T.badge('Not sent — demo only', 'warn')}</dd></div>
+        <div><dt>Payment</dt><dd>${T.badge(paymentLabel, 'warn')}</dd></div>
+      </dl>
+      <ul class="summary-list">
+        ${order.items
+          .map(
+            (item) => `
+              <li><span>${esc(item.name)} <span class="muted">× ${Number(item.qty)}</span></span>
+              <span>${money(item.price * item.qty)}</span></li>`
+          )
+          .join('')}
+      </ul>
+      <div class="summary-total"><span>Total</span><strong>${money(order.total)}</strong></div>`;
+  }
+
+  /* ---------- 8. Login page ---------- */
+
+  function initLogin() {
+    const form = $('#login-form');
+    if (!form) return;
+    const message = $('#login-message');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      message.hidden = true;
+      const valid = T.validateForm(form, {
+        'login-email': (v) =>
+          !v ? 'Please enter your email.' : !EMAIL_PATTERN.test(v) ? 'Please check the email address.' : '',
+        'login-password': (v) => (!v ? 'Please enter your password.' : ''),
+      });
+      if (!valid) return;
+
+      // No account is checked here. Real sign-in must happen on the server.
+      message.hidden = false;
+      message.innerHTML = `${icon('info')}<span>Sign-in is not connected yet, so no account was
+        checked. Staff sign-in will work once the store's server is set up.</span>`;
+      $('#login-password').value = '';
+    });
+  }
+
+  /* ---------- 9. Start-up ---------- */
+
+  // Add, change and remove buttons anywhere on the page (one listener for all of them).
+  document.addEventListener('click', async (e) => {
+    const addButton = e.target.closest('[data-add]');
+    if (addButton) {
+      const id = addButton.dataset.add;
+      const product = (await T.api.getProducts()).find((p) => p.id === id);
+      if (!product || !product.inStock) {
+        T.toast('This product is not available right now.', 'error');
+        return;
+      }
+      const current = getCart()[id] || 0;
+      if (current >= MAX_QTY) {
+        T.toast(`You can add up to ${MAX_QTY} of one product.`, 'error');
+        return;
+      }
+      setQuantity(id, current + 1);
+      T.toast(`${product.name} added to cart`);
+      return;
+    }
+
+    const qtyButton = e.target.closest('[data-qty]');
+    if (qtyButton) {
+      const id = qtyButton.dataset.qty;
+      setQuantity(id, (getCart()[id] || 0) + Number(qtyButton.dataset.delta));
+      renderCart();
+      return;
+    }
+
+    const removeButton = e.target.closest('[data-remove]');
+    if (removeButton) {
+      setQuantity(removeButton.dataset.remove, 0);
+      renderCart();
+      return;
+    }
+
+    if (e.target.closest('[data-clear-cart]')) {
+      saveCart({});
+      renderCart();
+      T.toast('Cart cleared');
+      return;
+    }
+
+    // A disabled checkout link should not navigate.
+    const disabledLink = e.target.closest('a.is-disabled');
+    if (disabledLink) e.preventDefault();
+  });
+
+  // Keep every open tab in step when the cart changes in another tab.
+  window.addEventListener('storage', (e) => {
+    if (e.key === CART_KEY) {
+      updateCartCount();
+      renderCart();
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    updateCartCount();
+    initHome();
+    initCatalog();
+    renderCart();
+    initCheckout();
+    initOrderStatus();
+    initLogin();
+  });
+})();

@@ -1,28 +1,30 @@
 {
- "name": "Tindahan Sari-Sari Store",
- "short_name": "Tindahan",
- "start_url": "index.html",
- "scope": ".",
- "display": "standalone",
- "background_color": "#F3F0D8",
- "theme_color": "#0B7C74",
- "description": "Sari-sari store website demo that works offline.",
- "icons": [
-  {
-   "src": "assets/icons/icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "assets/icons/icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  },
-  {
-   "src": "assets/icons/icon-maskable-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ]
+  "id": "index.html",
+  "name": "Tindahan Sari-Sari Store",
+  "short_name": "Tindahan",
+  "start_url": "index.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#F3F0D8",
+  "theme_color": "#0B7C74",
+  "lang": "en",
+  "description": "Sari-sari store website preview. Browsing works offline; orders need a connection.",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

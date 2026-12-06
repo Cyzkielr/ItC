@@ -1,126 +1,109 @@
 <!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Transactions | Tindahan</title>
-  <link rel="stylesheet" href="../assets/css/styles.css">
-  <link rel="manifest" href="../manifest.webmanifest">
-  <meta name="theme-color" content="#0B7C74">
-  <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png">
-</head>
-
-<body>
-  <header class="navbar">
-    <div class="wrap navinner"><a class="brand" href="../index.html"><span class="brandmark">T</span><span>Tindahan<small>STORE MANAGEMENT</small></span></a>
-      <nav class="navlinks staff-nav"><a href="../pos.html">POS</a><a href="../index.html">Public site</a></nav>
-    </div>
-  </header>
-  <main class="wrap workspace">
-    <aside class="sidebar"><a href="index.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <rect width="7" height="9" x="3" y="3" rx="1" />
-          <rect width="7" height="5" x="14" y="3" rx="1" />
-          <rect width="7" height="9" x="14" y="12" rx="1" />
-          <rect width="7" height="5" x="3" y="16" rx="1" />
-        </svg>Overview</a><a href="products.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
-          <path d="M12 22V12" />
-          <polyline points="3.29 7 12 12 20.71 7" />
-          <path d="m7.5 4.27 9 5.15" />
-        </svg>Products</a><a href="inventory.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z" />
-          <path d="m7 16.5-4.74-2.85" />
-          <path d="m7 16.5 5-3" />
-          <path d="M7 16.5v5.17" />
-          <path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z" />
-          <path d="m17 16.5-5-3" />
-          <path d="m17 16.5 4.74-2.85" />
-          <path d="M17 16.5v5.17" />
-          <path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z" />
-          <path d="M12 8 7.26 5.15" />
-          <path d="m12 8 4.74-2.85" />
-          <path d="M12 13.5V8" />
-        </svg>Inventory</a><a href="orders.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-          <path d="M12 11h4" />
-          <path d="M12 16h4" />
-          <path d="M8 11h.01" />
-          <path d="M8 16h.01" />
-        </svg>Orders</a><a href="transactions.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M12 17V7" />
-          <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" />
-          <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z" />
-        </svg>Transactions</a><a href="payments.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
-          <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
-        </svg>Payments</a><a href="users.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-          <path d="M16 3.128a4 4 0 0 1 0 7.744" />
-          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-          <circle cx="9" cy="7" r="4" />
-        </svg>Users</a><a href="reports.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M3 3v16a2 2 0 0 0 2 2h16" />
-          <path d="M18 17V9" />
-          <path d="M13 17V5" />
-          <path d="M8 17v-3" />
-        </svg>Reports</a><a href="../pos.html"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <path d="M5 12h14" />
-          <path d="M12 5v14" />
-        </svg>Point of Sale</a></aside>
-    <section class="workspace-main">
-      <div class="workspace-title">
-        <div><span class="eyebrow">Admin workspace · Demo</span>
-          <h1>Transactions</h1>
-          <p>Browse recorded sales by channel.</p>
-        </div><span class="status warn">SAMPLE DATA</span>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Transactions | Tindahan</title>
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="theme-color" content="#0B7C74" />
+    <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="wrap navinner">
+        <a class="brand" href="../index.html"
+          ><span class="brandmark">T</span><span>Tindahan<small>STORE MANAGEMENT</small></span></a
+        >
+        <nav class="navlinks staff-nav">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a>
+        </nav>
       </div>
-      <div class="workspace-actions"><input class="field admin-search" placeholder="Search this table..." oninput="document.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.innerText.toLowerCase().includes(this.value.toLowerCase()))"><button class="btn-light" onclick="alert('This action is a preview only. Backend operations are not connected.')"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M5 12h14" />
-            <path d="M12 5v14" />
-          </svg> Add new</button></div>
-      <div class="data-panel">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Channel</th>
-              <th>Cashier</th>
-              <th>Total</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>TXN-2081</td>
-              <td>POS</td>
-              <td>A. Rivera</td>
-              <td>₱385.00</td>
-              <td><span class='status'>Completed</span></td>
-            </tr>
-            <tr>
-              <td>TXN-2080</td>
-              <td>Online pickup</td>
-              <td>—</td>
-              <td>₱214.00</td>
-              <td><span class='status'>Completed</span></td>
-            </tr>
-            <tr>
-              <td>TXN-2079</td>
-              <td>POS</td>
-              <td>M. Cruz</td>
-              <td>₱562.00</td>
-              <td><span class='status'>Completed</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="notice">Demonstration records only. Changes, permissions, stock movements, and payments are not saved to a server.</div>
-    </section>
-  </main>
-  <script src="../assets/js/pwa.js"></script>
-</body>
-
+    </header>
+    <main class="wrap workspace">
+      <aside class="sidebar">
+        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a href="products.html"><i data-icon="package"></i>Products</a
+        ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
+        ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
+        ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
+        ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
+        ><a href="users.html"><i data-icon="users"></i>Users</a
+        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a>
+      </aside>
+      <section class="workspace-main">
+        <div class="workspace-title">
+          <div>
+            <span class="eyebrow">Admin workspace · Demo</span>
+            <h1>Transactions</h1>
+            <p>Browse recorded sales by channel.</p>
+          </div>
+          <span class="status warn">SAMPLE DATA</span>
+        </div>
+        <div class="workspace-actions">
+          <input
+            class="field admin-search"
+            placeholder="Search this table..."
+            oninput="
+              document
+                .querySelectorAll('tbody tr')
+                .forEach(
+                  (r) => (r.hidden = !r.innerText.toLowerCase().includes(this.value.toLowerCase()))
+                )
+            "
+          /><button
+            class="btn-light"
+            onclick="alert('This action is a preview only. Backend operations are not connected.')"
+          >
+            <i data-icon="plus"></i>
+            Add new
+          </button>
+        </div>
+        <div class="data-panel">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Channel</th>
+                <th>Cashier</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>TXN-2081</td>
+                <td>POS</td>
+                <td>A. Rivera</td>
+                <td>₱385.00</td>
+                <td><span class="status">Completed</span></td>
+              </tr>
+              <tr>
+                <td>TXN-2080</td>
+                <td>Online pickup</td>
+                <td>—</td>
+                <td>₱214.00</td>
+                <td><span class="status">Completed</span></td>
+              </tr>
+              <tr>
+                <td>TXN-2079</td>
+                <td>POS</td>
+                <td>M. Cruz</td>
+                <td>₱562.00</td>
+                <td><span class="status">Completed</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="notice">
+          Demonstration records only. Changes, permissions, stock movements, and payments are not
+          saved to a server.
+        </div>
+      </section>
+    </main>
+    <script src="../assets/js/pwa.js"></script>
+    <script src="../assets/js/icons.js"></script>
+  </body>
 </html>
