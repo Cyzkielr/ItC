@@ -7,21 +7,21 @@
     "description": "Your neighborhood sari-sari store for snacks, drinks, pantry staples, and household essentials. Order online and pick up at the counter."
   },
   "info": {
-    "address": "",
+    "address": "124 Conch Street, Bikini Bottom",
     "area": "",
     "phone": "",
     "email": "",
     "openDays": "",
-    "openingTime": "",
-    "closingTime": "",
+    "openingTime": "07:00",
+    "closingTime": "22:00",
     "closedDays": ""
   },
   "hero": {
     "visible": true,
-    "badge": "Bukas na po",
-    "heading": "Your kanto store, now on your phone.",
-    "highlight": "kanto",
-    "description": "Browse the shelves, add what you need, and pick it up at the counter. Everyday essentials, sized for every budget.",
+    "badge": "",
+    "heading": "Your neighborhood store, just a click away.",
+    "highlight": "just a click away",
+    "description": "Explore everyday essentials, browse our products, and place your order online. Pick up your items conveniently at Janet Store.",
     "image": "assets/images/hero-products.webp",
     "imageAlt": "Everyday sari-sari store products arranged on a woven mat",
     "searchPlaceholder": "Search products, e.g. rice",

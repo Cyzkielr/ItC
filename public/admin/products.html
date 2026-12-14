@@ -32,8 +32,7 @@
         ><a href="products.html" class="active" aria-current="page"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
-        ><a href="transactions.html"><i data-icon="receipt"></i>Transactions</a
-        ><a href="payments.html"><i data-icon="wallet"></i>Payments</a
+        ><a href="sales-payments.html"><i data-icon="receipt"></i>Sales &amp; Payments</a
         ><a href="users.html"><i data-icon="users"></i>Users</a
         ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
         ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
@@ -54,7 +53,9 @@
           <div>
             <strong>Prototype: product changes stay in this browser.</strong>
             <p>Add, edit, and delete update the catalogue on this device only. Nothing is sent to the store's system,
-              and other devices will not see the changes. <a href="../products.html">Open the public catalogue</a></p>
+              and other devices will not see the changes. Prices marked "demo" and the availability of the supplied
+              products are placeholder values, not the store's real prices or stock.
+              <a href="../products.html">Open the public catalogue</a></p>
             <button class="btn-light" type="button" id="prototype-reset" hidden><i data-icon="rotate-ccw"></i> Undo all product changes</button>
           </div>
         </div>
@@ -103,8 +104,9 @@
           </div>
           <div class="form-pair">
             <div class="field-wrap">
-              <label for="product-sku">SKU (product code) <span class="req" aria-hidden="true">*</span></label>
-              <input class="field" id="product-sku" maxlength="40" required autocomplete="off" autocapitalize="characters" placeholder="SKU-010" />
+              <label for="product-sku">SKU (product code) <span class="optional">optional</span></label>
+              <input class="field" id="product-sku" maxlength="40" autocomplete="off" autocapitalize="characters" aria-describedby="product-sku-help" />
+              <p class="field-help" id="product-sku-help">Leave empty until the store assigns codes.</p>
             </div>
             <div class="field-wrap">
               <label for="product-category">Category <span class="req" aria-hidden="true">*</span></label>

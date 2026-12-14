@@ -106,15 +106,15 @@
       ? `<button class="add-btn" type="button" data-add="${esc(product.id)}"
            aria-label="Add ${esc(product.name)} to cart">${icon('plus')} Add</button>`
       : `<button class="add-btn" type="button" disabled>Unavailable</button>`;
-    const stock = product.inStock
-      ? '<span class="stock in">In stock</span>'
-      : '<span class="stock out">Out of stock</span>';
+    // Only "Out of stock" is shown: availability is not tracked yet, so "In stock" would be a claim.
+    const stock = product.inStock ? '' : '<span class="stock out">Out of stock</span>';
+    const demo = product.demoPrice ? '<small class="demo-price">Demo price</small>' : '';
 
     return `
       <article class="product-card">
         <div class="product-image">
-          <img src="${esc(T.assetUrl(product.image))}" alt="${esc(product.name)}"
-            width="800" height="800" loading="lazy" decoding="async">
+          <img src="${esc(T.assetUrl(product.image))}" alt="${esc(product.name)}" data-product-image
+            width="600" height="600" loading="lazy" decoding="async">
         </div>
         <div class="product-info">
           <div class="cat">${esc(categoryName(categories, product.categoryId))}</div>
@@ -122,11 +122,24 @@
           <div class="unit">${esc(product.unit)}</div>
           ${stock}
           <div class="product-bottom">
-            <span class="price">${money(product.price)}</span>
+            <span class="price-block"><span class="price">${money(product.price)}</span>${demo}</span>
             ${action}
           </div>
         </div>
       </article>`;
+  }
+
+  // One line under a price list when any of the prices are demo values.
+  const demoPriceNote = (products, id = '') =>
+    products.some((p) => p && p.demoPrice)
+      ? `<p class="demo-price-note"${id ? ` id="${id}"` : ''}>${icon('info')}
+           <span>Demo prices: Janet Store has not published its actual prices yet.</span></p>`
+      : '';
+
+  // Keeps exactly one demo-price note after an element (added, kept, or removed).
+  function placeDemoNote(after, products, id) {
+    document.getElementById(id)?.remove();
+    if (after) after.insertAdjacentHTML('afterend', demoPriceNote(products, id));
   }
 
   // Shows a short message in place of content that could not load.
@@ -166,7 +179,16 @@
           .join('');
       }
       if (featured) {
-        featured.innerHTML = products.slice(0, 4).map((p) => productCard(p, categories)).join('');
+        // One product from each of the first categories, so the home page shows variety.
+        const picks = [];
+        for (const c of categories) {
+          const p = products.find((x) => x.categoryId === c.id && x.inStock && !picks.includes(x));
+          if (p) picks.push(p);
+          if (picks.length === 4) break;
+        }
+        for (const p of products) if (picks.length < 4 && !picks.includes(p)) picks.push(p);
+        featured.innerHTML = picks.map((p) => productCard(p, categories)).join('');
+        featured.insertAdjacentHTML('afterend', demoPriceNote(picks));
       }
     } catch (error) {
       console.error(error);
@@ -256,6 +278,7 @@
           </div>`;
       }
       resultCount.textContent = `${results.length} ${results.length === 1 ? 'item' : 'items'} found`;
+      placeDemoNote(resultCount, results, 'catalog-demo-note');
       syncUrl();
     };
 
@@ -309,6 +332,7 @@
           </div>
         </div>`;
       $('#cart-total').textContent = money(0);
+      placeDemoNote(null, [], 'cart-demo-note');
       return;
     }
 
@@ -316,9 +340,13 @@
       .map(
         ({ product, qty, lineTotal }) => `
           <div class="cart-line">
-            <div>
-              <strong>${esc(product.name)}</strong>
-              <div class="unit">${esc(product.unit)} · ${money(product.price)} each</div>
+            <div class="cart-item">
+              <img class="cart-thumb" src="${esc(T.assetUrl(product.image))}" alt="" width="64" height="64"
+                loading="lazy" decoding="async" data-product-image>
+              <div>
+                <strong>${esc(product.name)}</strong>
+                <div class="unit">${esc(product.unit)} · ${money(product.price)} each</div>
+              </div>
             </div>
             <div class="qty" role="group" aria-label="Quantity of ${esc(product.name)}">
               <button type="button" data-qty="${esc(product.id)}" data-delta="-1"
@@ -335,6 +363,7 @@
       .join('');
 
     $('#cart-total').textContent = money(cartTotal(lines));
+    placeDemoNote($('#cart-total').closest('.cart-summary'), lines.map((l) => l.product), 'cart-demo-note');
   }
 
   /* ---------- 6. Checkout page ---------- */
@@ -384,6 +413,8 @@
              <a class="text-link" href="products.html">Browse products →</a></p></div></div>`
         : `<ul class="summary-list">${summaryHTML(lines)}</ul>`;
       $('#checkout-total').textContent = money(cartTotal(lines));
+      placeDemoNote($('#checkout-total').closest('.summary-total') || $('#checkout-total'),
+        lines.map((l) => l.product), 'checkout-demo-note');
       submit.disabled = isEmpty;
       return lines;
     };
@@ -447,6 +478,7 @@
           name: product.name,
           unit: product.unit,
           price: product.price,
+          demoPrice: product.demoPrice === true,
           qty,
         })),
         total: cartTotal(lines),
@@ -510,7 +542,8 @@
           )
           .join('')}
       </ul>
-      <div class="summary-total"><span>Total</span><strong>${money(order.total)}</strong></div>`;
+      <div class="summary-total"><span>Total</span><strong>${money(order.total)}</strong></div>
+      ${demoPriceNote(order.items)}`;
   }
 
   /* ---------- 8. Login page ---------- */

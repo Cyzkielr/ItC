@@ -76,7 +76,6 @@
         intro: 'The large photo area at the top of the home page.',
         fields: [
           check('visible', 'Show the hero section'),
-          text('badge', 'Badge', 40),
           text('heading', 'Heading', 90, { required: true }),
           text('highlight', 'Highlighted words', 40, { help: 'Must appear in the heading. Leave empty for no highlight.' }),
           area('description', 'Description', 260),

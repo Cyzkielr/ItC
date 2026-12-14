@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Sales &amp; Payments | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
+    <link rel="stylesheet" href="../assets/css/styles.css" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="icon" href="../assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">Skip to content</a>
+    <header class="navbar">
+      <div class="wrap navinner">
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>STORE MANAGEMENT</small></span></a
+        >
+        <nav class="navlinks staff-nav" aria-label="Staff">
+          <a href="../pos.html">POS</a><a href="../index.html">Public site</a
+          ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap workspace" id="main" data-admin-page="salesPayments">
+      <nav class="sidebar" aria-label="Admin sections">
+        <div class="side-label">Workspace</div>
+        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a href="products.html"><i data-icon="package"></i>Products</a
+        ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
+        ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
+        ><a href="sales-payments.html" class="active" aria-current="page"><i data-icon="receipt"></i>Sales &amp; Payments</a
+        ><a href="users.html"><i data-icon="users"></i>Users</a
+        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><div class="side-label">Quick access</div>
+        <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
+        ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
+      </nav>
+      <section class="workspace-main">
+        <div class="workspace-title">
+          <div>
+            <span class="eyebrow">Admin workspace</span>
+            <h1>Sales &amp; Payments</h1>
+            <p>Every sale and how it was paid. Staff verify every GCash payment by hand.</p>
+          </div>
+        </div>
+        <div class="metric-grid" aria-label="Sales overview">
+          <div class="metric">
+            <div class="metric-top">Recorded transactions <span class="metric-icon"><i data-icon="receipt"></i></span></div>
+            <strong id="metric-transactions">—</strong><small>POS and online pickup</small>
+          </div>
+          <div class="metric">
+            <div class="metric-top">Pending payments <span class="metric-icon"><i data-icon="clock"></i></span></div>
+            <strong id="metric-pending">—</strong><small>GCash awaiting review</small>
+          </div>
+          <div class="metric">
+            <div class="metric-top">Verified payments <span class="metric-icon"><i data-icon="circle-check"></i></span></div>
+            <strong id="metric-verified">—</strong><small>Confirmed as received</small>
+          </div>
+          <div class="metric">
+            <div class="metric-top">Rejected payments <span class="metric-icon"><i data-icon="triangle-alert"></i></span></div>
+            <strong id="metric-rejected">—</strong><small>Not found or wrong amount</small>
+          </div>
+        </div>
+        <p class="connection-note" id="sales-connection" role="note">
+          <i data-icon="info"></i>
+          <span>Not connected yet: transactions and payments will appear here once the store's sales and payment
+            services are connected. No records or totals are made up in the meantime.</span>
+        </p>
+        <div class="workspace-actions sales-filters">
+          <div class="toolbar-field">
+            <label for="table-search">Search</label>
+            <input class="field admin-search" id="table-search" type="search" data-table-search
+              placeholder="Reference, customer, or order" autocomplete="off" />
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-channel">Sales channel</label>
+            <select class="field" id="filter-channel" data-table-filter="channel">
+              <option value="all">All channels</option><option value="pos">POS</option><option value="online">Online pickup</option>
+            </select>
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-method">Payment method</label>
+            <select class="field" id="filter-method" data-table-filter="method">
+              <option value="all">All methods</option><option value="cash">Cash on pickup</option><option value="gcash">GCash</option>
+            </select>
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-status">Payment status</label>
+            <select class="field" id="filter-status" data-table-filter="status">
+              <option value="all">All statuses</option><option value="pending">Awaiting verification</option
+              ><option value="verified">Paid</option><option value="rejected">Rejected</option><option value="unpaid">Unpaid</option>
+            </select>
+          </div>
+          <div class="toolbar-field">
+            <label for="filter-date">Date</label>
+            <input class="field" id="filter-date" type="date" />
+          </div>
+        </div>
+        <div class="data-panel">
+          <div class="panel-head"><h2>Transactions and their payments</h2></div>
+          <table class="data-table" id="sales-table"><caption class="sr-only">Transactions with their payment status</caption></table>
+        </div>
+      </section>
+    </main>
+    <dialog class="sheet" id="sale-dialog" aria-labelledby="sale-title">
+      <div class="dialog-head">
+        <h2 id="sale-title">Transaction</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body" id="sale-body"></div>
+      <div class="dialog-actions">
+        <button class="btn-light" type="button" data-close-dialog>Close</button
+        ><button class="btn" type="button" data-review-from-details hidden>Review payment</button>
+      </div>
+    </dialog>
+    <dialog class="sheet" id="review-dialog" aria-labelledby="review-title">
+      <div class="dialog-head">
+        <h2 id="review-title">Review GCash payment</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body">
+        <div id="review-summary"></div>
+        <p><strong>Before verifying:</strong></p>
+        <ul class="checklist">
+          <li>Check the store's own GCash account history, not a screenshot from the customer.</li>
+          <li>Confirm a received payment matches this reference number and the exact amount.</li>
+          <li>A reference number or a screenshot alone is not proof of payment.</li>
+          <li>Never ask a customer for their MPIN, OTP, or password.</li>
+          <li>Payment status is separate from the order's pickup status.</li>
+        </ul>
+        <div class="form-status" role="alert" hidden></div>
+      </div>
+      <div class="dialog-actions dialog-actions-split">
+        <button class="btn-light btn-danger-light" type="button" data-review-decision="reject">Reject</button
+        ><button class="btn" type="button" data-review-decision="verify">Mark as verified</button>
+      </div>
+    </dialog>
+    <script src="../assets/js/data.js"></script>
+    <script src="../assets/js/icons.js"></script>
+    <script src="../assets/js/core.js"></script>
+    <script src="../assets/js/site.js"></script>
+    <script src="../assets/js/admin.js"></script>
+    <script src="../assets/js/pwa.js"></script>
+  </body>
+</html>

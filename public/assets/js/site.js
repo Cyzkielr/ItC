@@ -44,13 +44,29 @@
     return times || info.openDays || '';
   };
 
+  /*
+   * Temporary testing address. "124 Conch Street, Bikini Bottom" is a fictional
+   * place used for presentations; wherever it is shown, the site adds a note so
+   * it is not mistaken for the store's real location. The note disappears by
+   * itself once an admin enters the real address in Website Content.
+   */
+  const TEST_ADDRESSES = ['124 conch street, bikini bottom'];
+  const isTestAddress = (value) => TEST_ADDRESSES.includes(String(value || '').trim().toLowerCase());
+  const TEST_NOTE = 'Temporary test address, not the real store location';
+
   /** Builds an icon + label + value row (used in the dark store cards). */
-  function infoRow(iconName, label, value) {
+  function infoRow(iconName, label, value, note = '') {
     const row = document.createElement('div');
     row.className = 'visit-row';
     row.innerHTML = `<span class="visit-icon">${icon(iconName)}</span><div><small></small><strong></strong></div>`;
     row.querySelector('small').textContent = label;
     row.querySelector('strong').textContent = value;
+    if (note) {
+      const em = document.createElement('em');
+      em.className = 'test-note';
+      em.textContent = note;
+      row.querySelector('div').append(em);
+    }
     return row;
   }
 
@@ -135,6 +151,10 @@
     $$('[data-fact]').forEach((fact) => {
       const value = facts[fact.dataset.fact];
       $('[data-fact-value]', fact).textContent = value || '';
+      $('.test-note', fact)?.remove();
+      if (fact.dataset.fact === 'location' && isTestAddress(value)) {
+        $('[data-fact-value]', fact).insertAdjacentHTML('afterend', `<em class="test-note">${TEST_NOTE}</em>`);
+      }
       setHidden(fact, !value);
     });
 
@@ -158,14 +178,19 @@
         ['phone', isVisit ? 'Phone' : 'Contact', info.phone],
         ['mail', 'Email', isVisit ? info.email : ''],
       ].filter(([, , value]) => value);
-      rows.forEach(([name, label, value]) => card.append(infoRow(name, label, value)));
+      rows.forEach(([name, label, value]) =>
+        card.append(infoRow(name, label, value, name === 'map-pin' && isTestAddress(value) ? TEST_NOTE : ''))
+      );
       setHidden(card, card.childElementCount === 0);
+      // Visit Us with no store details yet: a short, honest note instead of an empty column.
+      if (isVisit) setHidden($('[data-visit-empty]'), card.childElementCount > 0);
     });
 
     // Footer contact line
     const footerContact = $('[data-site-footer-contact]');
     if (footerContact) {
-      const parts = [info.address || info.area, info.phone, info.email].filter(Boolean);
+      const place = info.address || info.area;
+      const parts = [place && isTestAddress(place) ? `${place} (temporary test address)` : place, info.phone, info.email].filter(Boolean);
       footerContact.textContent = parts.join('  ·  ');
       setHidden(footerContact, !content.footer.showContact || parts.length === 0);
     }

@@ -71,6 +71,10 @@ Pages call `StoreApp.api` methods, which return Promises. `getSiteContent` and `
 
 Write actions that have no API yet (products, stock, orders, payments, users) call `StoreApp.api.notConnected(action)`, which shows a clear "nothing was saved" message.
 
+### Catalogue data and product photos
+
+`data.js` holds the frontend catalogue: the store's 34 supplied products in 7 categories, with photos in `assets/images/products/<id>.webp` (square, at most 600 px, whole pack visible). Prices are demo values (`demoPrice: true`), which the pages label as "Demo price"; SKUs are empty. Product images carry `data-product-image`, and a capture-phase `error` listener in core.js swaps a missing photo for `placeholder.svg`. Product tiles use `object-fit: contain` on white, so photos of any shape are never cropped or stretched.
+
 ### Prototype product changes (`StoreApp.prototypeProducts`, core.js)
 
 Admin → Products can add, edit, and delete products **without a backend**. The changes are stored in localStorage (`store_prototype_products`) as differences on top of whichever catalogue loaded (bundled or server): `{ v, source, added[], changed{id: product}, removed[] }`. `loadCatalog()` applies them, so every page in that browser (catalogue, home, cart, POS, dashboard) sees the same list. Saved data is cleaned on read: lengths, price > 0, and image paths limited to `assets/images/…` or `data:image/(jpeg|png|webp)`. Nothing is sent to the server. **Backend phase:** replace `save()` and `remove()` with product API calls and remove the overlay.

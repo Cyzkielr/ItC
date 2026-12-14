@@ -32,7 +32,7 @@ The status bar always says whether there are unpublished changes. If you try to 
 |---|---|
 | **Store Identity** | Store name (header, footer, browser tab), tagline, logo letter, optional logo image, short description. |
 | **Store Information** | Area/barangay, full address, phone, email, open days, closed days, opening and closing time. Leave a field empty to hide it on the website; nothing is made up. Opening and closing time must both be set or both empty. |
-| **Homepage** | Hero section: badge, heading, highlighted words (must appear in the heading), description, hero image, image description, search box hint, button label, and where the button goes. Also the small label, heading, and description of the Highlights, Categories, and Featured products sections, and whether each section is shown. |
+| **Homepage** | Hero section: heading, highlighted words (must appear in the heading), description, hero image, image description, search box hint, button label, and where the button goes. Also the small label, heading, and description of the Highlights, Categories, and Featured products sections, and whether each section is shown. |
 | **Highlights** | The three "Why shop with us" cards: title, text, icon (from the built-in set), order, and visibility. |
 | **Categories** | Each category's name, description, image, order, and visibility. **These save immediately** (no draft). Hiding a category also hides its products on the website. Two categories cannot have the same name. |
 | **Store Section** | The "Visit us" block on the homepage and the Visit Us page: headings, text, storefront photos, and landmarks. |
@@ -63,10 +63,12 @@ The status bar always says whether there are unpublished changes. If you try to 
 
 > **Prototype:** changes on this page are saved only in the browser you are using. They show up on this browser's store pages, POS, and dashboard, but they are **not** sent to the store's system, and other phones or computers will not see them.
 
-- **Add a product:** press **Add product**. Fill in the fields marked with an asterisk (*): name, SKU (a unique code such as SKU-010), category, selling unit (for example "1 pack"), and price (for example 18 or 18.50, without ₱ or commas). Choose In stock or Out of stock and, if you like, a photo (JPG, PNG, or WebP up to 5 MB). Press **Add product**.
+- **Add a product:** press **Add product**. Fill in the fields marked with an asterisk (*): name, category, selling unit (for example "Per pack"), and price (for example 18 or 18.50, without ₱ or commas). The SKU (product code) is optional; when you enter one, no other product may use it. Choose In stock or Out of stock and, if you like, a photo (JPG, PNG, or WebP up to 5 MB). Press **Add product**.
 - **Edit a product:** press **Edit** on its card or row, change what you need, and press **Save changes**. **Cancel** (or the × or the Escape key) closes the form without changing anything.
 - **Delete a product:** press **Delete**, check the product's name in the confirmation, then press **Delete product**. Press **Cancel** to keep it. If the product is in this device's cart, it is removed from the cart too.
 - **Undo all product changes:** brings back the original catalogue in this browser, after a confirmation.
+
+Prices marked **demo** are placeholders, not the store's real prices. The label goes away when you enter a different price. On the public pages the same products show "Demo price".
 
 If a message appears under a field, follow it (for example "Each product needs its own SKU") and press the button again.
 

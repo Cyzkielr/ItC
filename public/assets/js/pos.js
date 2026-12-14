@@ -39,11 +39,11 @@
             (p) => `
               <button class="pos-item" type="button" data-pos-add="${esc(p.id)}"
                 ${p.inStock ? '' : 'disabled'} aria-label="Add ${esc(p.name)}, ${money(p.price)}">
-                <img src="${esc(T.assetUrl(p.image))}" alt="" width="800" height="800"
+                <img src="${esc(T.assetUrl(p.image))}" alt="" width="600" height="600" data-product-image
                   loading="lazy" decoding="async">
                 <div>
                   <strong>${esc(p.name)}</strong>
-                  <small>${esc(p.unit)} · ${money(p.price)}</small>
+                  <small>${esc(p.unit)} · ${money(p.price)}${p.demoPrice ? ' <span class="demo-price">(demo)</span>' : ''}</small>
                   ${p.inStock ? '' : '<small class="stock out">Out of stock</small>'}
                 </div>
               </button>`
@@ -92,6 +92,8 @@
     $('#pos-mobile-count').textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
     $('#pos-complete').disabled = !list.length;
     $('#pos-clear').disabled = !list.length;
+    const demoNote = $('#pos-demo-note');
+    if (demoNote) demoNote.hidden = !list.some((l) => l.product.demoPrice);
   }
 
   function changeQty(id, next) {
@@ -135,6 +137,7 @@
       </ul>
       <div class="summary-total"><span>Total</span><strong>${money(total(list))}</strong></div>
       <p><strong>Payment:</strong> ${esc(paymentLine)}</p>
+      ${list.some((l) => l.product.demoPrice) ? '<p class="muted">Prices are demo values: Janet Store has not published its actual prices yet.</p>' : ''}
       <p class="notice">Not recorded: the sales server is not connected yet, so no transaction was saved and no stock was deducted.</p>`;
     T.openDialog($('#receipt-dialog'));
   }
