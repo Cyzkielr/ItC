@@ -69,11 +69,17 @@ Every page loads its scripts in this order:
 
 Pages call `StoreApp.api` methods, which return Promises. `getSiteContent` and `getCatalog` call the PHP API first. They fall back to the bundled data **only** when the server is not reachable (no JSON response). A real API error (401, 422, 500 …) is never hidden behind fallback data.
 
+`getSalesRecords()` returns `{ transactions, payments, connected }` for Admin → Sales & Payments. The two lists stay separate (the database keeps separate `transactions` and `payments` tables, and a sale may have several payment attempts); `buildSalesRows()` in admin.js only pairs them for display, by `transactionReference` (or `orderReference`). `connected` is `false` until the sales/payment endpoints exist, and the page then shows "—" rather than zero totals. `admin/transactions.html` and `admin/payments.html` are redirect pages to `admin/sales-payments.html`.
+
 Write actions that have no API yet (products, stock, orders, payments, users) call `StoreApp.api.notConnected(action)`, which shows a clear "nothing was saved" message.
 
 ### Catalogue data and product photos
 
 `data.js` holds the frontend catalogue: the store's 34 supplied products in 7 categories, with photos in `assets/images/products/<id>.webp` (square, at most 600 px, whole pack visible). Prices are demo values (`demoPrice: true`), which the pages label as "Demo price"; SKUs are empty. Product images carry `data-product-image`, and a capture-phase `error` listener in core.js swaps a missing photo for `placeholder.svg`. Product tiles use `object-fit: contain` on white, so photos of any shape are never cropped or stretched.
+
+### Product details
+
+`app.js` section "8b" builds one `<dialog id="product-detail">` on demand and fills it from the same product data as the cards. A click on a card, or on its name button (`[data-product-open]`), opens it; `[data-add]` keeps adding one directly. Adding goes through `setQuantity()`, the same cart path as everywhere else. The quantity limit is `product.available` when the catalogue sends it, otherwise the cart limit of 99, minus what is already in the cart. CSS turns the dialog into a bottom sheet at ≤ 640 px.
 
 ### Prototype product changes (`StoreApp.prototypeProducts`, core.js)
 

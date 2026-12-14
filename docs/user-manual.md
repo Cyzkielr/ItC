@@ -3,8 +3,8 @@
 ## Public website
 
 1. **Home**: search box (opens Products with your search), the store highlights, category tiles, and featured products.
-2. **Products**: search by name, filter by category, sort (A–Z, Z–A, price low–high, high–low), and clear filters. Filters stay in the address bar, so refresh and Back keep them. Items with no available stock show "Out of stock".
-3. **Cart**: change quantities (1–99 per product), remove items, or clear the cart. The cart is saved in this browser.
+2. **Products**: tap or click a product to see its details (photo, price, unit, availability) and add any quantity; the small **Add** button on a card adds one straight away. Search by name, filter by category, sort (A–Z, Z–A, price low–high, high–low), and clear filters. Filters stay in the address bar, so refresh and Back keep them. Items with no available stock show "Out of stock".
+3. **Cart**: each item shows its product photo; change quantities (1–99 per product), remove items, or clear the cart. The cart is saved in this browser.
 4. **Checkout**: name and a PH mobile number (09XXXXXXXXX), then Cash on Pickup or GCash. Pickup only, no delivery. The store never asks for a GCash MPIN, OTP, or password. Placing an order creates a `WEB-` reference on this device. Online orders are not sent to the store's system yet, and the page says so.
 5. **Order Status**: shows the last order placed on this device, with pickup status and payment status shown separately.
 6. **Visit Us**: store details, opening hours, storefront photos, and nearby landmarks, as entered in Website Content. Empty details are hidden. There are intentionally no maps.
@@ -75,7 +75,22 @@ If a message appears under a field, follow it (for example "Each product needs i
 ## POS and other admin pages
 
 - **POS** (`pos.html`): search and filter products, tap to add, use − / + for quantities, choose Cash or GCash, then preview the receipt. Sales are **not recorded yet**: the receipt says so, and no stock changes.
-- **Admin** (`admin/`): overview, products, inventory, orders, transactions, payment verification, users, and reports. On phones and tablets, tap the **Sections** bar at the top to move between admin pages, and every list is shown as cards, so there is no sideways scrolling. Lists show records from the server when those features exist; until then they are empty. Forms other than Products check their fields, then report that nothing was saved.
+- **Admin** (`admin/`): overview, products, inventory, orders, **Sales & Payments**, users, and reports. On phones and tablets, tap the **Sections** bar at the top to move between admin pages, and every list is shown as cards, so there is no sideways scrolling. Lists show records from the server when those features exist; until then they are empty. Forms other than Products check their fields, then report that nothing was saved.
+
+## Admin guide: Sales & Payments
+
+**Admin → Sales & Payments** replaces the separate Transactions and Payments pages; old links to those pages open this one. Only administrators can open it.
+
+- **Overview:** recorded transactions and pending, verified, and rejected payments. Until the sales and payment services are connected, the boxes show "—" and a note says so; no totals are made up.
+- **List:** one row per sale, with its reference and date, customer or order, channel (POS or online pickup), total, and payment (method, reference, status). A GCash payment that has no recorded sale yet gets its own row so it can still be reviewed.
+- **Filters:** sales channel, payment method, payment status, and date, plus a search box for references, customers, and orders.
+- **Details:** the sale, its items (quantity, price each, line total), the overall total, and the payment: method, amount, reference, status, verification, and any earlier payment attempts.
+- **Review payment** (pending GCash only): check the store's own GCash history for this reference and the exact amount. A reference number or a screenshot alone is not proof of payment, and never ask for an MPIN, OTP, or password. Verify and Reject are not connected yet, so they say nothing was saved.
+- **Cash on pickup** stays **Unpaid** until the customer pays at the counter. Payment status is separate from the order's pickup status.
+
+## Store address and hours (testing values)
+
+Website Content → Store Information starts with a **temporary test address**, "124 Conch Street, Bikini Bottom" (a fictional place), and opening hours **07:00–22:00**, shown as "7:00 AM – 10:00 PM". Wherever that address appears, the site adds "Temporary test address, not the real store location". The note disappears once you enter the real address. Open days and closed days are left empty until the store confirms them.
 
 ## After updating the website files
 
