@@ -1,5 +1,8 @@
 <?php
+/* GET -> { ok, database } : quick check that PHP and the database answer. No details are exposed. */
 declare(strict_types=1);
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-echo json_encode(['ok' => true, 'service' => 'sari-sari-store-api', 'mode' => 'scaffold']);
+require dirname(__DIR__) . '/bootstrap.php';
+
+Http::method('GET');
+db()->query('SELECT 1')->fetchColumn();
+Http::ok(['service' => 'janet-store-api', 'database' => 'ok']);

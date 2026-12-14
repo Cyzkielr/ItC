@@ -1,12 +1,14 @@
 #!/bin/sh
 # =====================================================================
-# Runs the full database test cycle on a FRESH disposable database:
+# Runs the full database + API test cycle on a FRESH disposable database:
 #   1. drop + recreate $TEST_DB (name must end in _test)
 #   2. schema.sql
 #   3. seed.sql, twice (the second run must change nothing)
 #   4. tests/workflow_procedures.sql
 #   5. tests/test_workflows.sql      (stops with an error if any check fails)
 #   6. tests/test_concurrency.php    (needs PHP with mysqli)
+#   7. tests/api/run.php --mysql     (the PHP API end to end; needs PHP with pdo_mysql + curl;
+#                                     it recreates $TEST_DB itself)
 #
 # Usage, from anywhere:
 #   sh database/tests/run_tests.sh
@@ -62,35 +64,35 @@ CURRENT_STEP="server check"
 step "Server"
 sql "$@" --batch -e "SELECT VERSION() AS version, @@sql_mode AS sql_mode, @@default_storage_engine AS engine"
 
-CURRENT_STEP="1/6 recreate $TEST_DB"
+CURRENT_STEP="1/7 recreate $TEST_DB"
 step "$CURRENT_STEP"
 sql "$@" -e "DROP DATABASE IF EXISTS \`$TEST_DB\`; CREATE DATABASE \`$TEST_DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-CURRENT_STEP="2/6 schema.sql"
+CURRENT_STEP="2/7 schema.sql"
 step "$CURRENT_STEP"
 sql "$@" "$TEST_DB" < database/schema.sql
 echo "ok"
 
-CURRENT_STEP="3/6 seed.sql (first run)"
-step "3/6 seed.sql, run twice"
+CURRENT_STEP="3/7 seed.sql (first run)"
+step "3/7 seed.sql, run twice"
 sql "$@" "$TEST_DB" < database/seed.sql
-CURRENT_STEP="3/6 seed.sql (second run)"
+CURRENT_STEP="3/7 seed.sql (second run)"
 sql "$@" "$TEST_DB" < database/seed.sql
 sql "$@" --table "$TEST_DB" -e "SELECT
   (SELECT COUNT(*) FROM categories) AS categories, (SELECT COUNT(*) FROM products) AS products,
   (SELECT COUNT(*) FROM inventory) AS inventory_rows, (SELECT COUNT(*) FROM users) AS users,
   (SELECT COUNT(*) FROM store_settings) AS settings"
 
-CURRENT_STEP="4/6 workflow_procedures.sql"
+CURRENT_STEP="4/7 workflow_procedures.sql"
 step "$CURRENT_STEP"
 sql "$@" "$TEST_DB" < database/tests/workflow_procedures.sql
 echo "ok"
 
-CURRENT_STEP="5/6 test_workflows.sql"
+CURRENT_STEP="5/7 test_workflows.sql"
 step "$CURRENT_STEP"
 sql "$@" --table "$TEST_DB" < database/tests/test_workflows.sql
 
-CURRENT_STEP="6/6 test_concurrency.php"
+CURRENT_STEP="6/7 test_concurrency.php"
 step "$CURRENT_STEP"
 if command -v php >/dev/null 2>&1 && php -m | grep -qi '^mysqli$'; then
   TEST_DB="$TEST_DB" php database/tests/test_concurrency.php
@@ -100,6 +102,18 @@ else
   CONCURRENCY="skipped"
 fi
 
+CURRENT_STEP="7/7 API tests (tests/api/run.php --mysql)"
+step "$CURRENT_STEP"
+if command -v php >/dev/null 2>&1 && php -m | grep -qi '^pdo_mysql$' && php -m | grep -qi '^curl$'; then
+  # The API runner recreates $TEST_DB from schema.sql + seed.sql and starts its own PHP server.
+  TEST_DB="$TEST_DB" php tests/api/run.php --mysql
+  API="passed"
+else
+  echo "SKIPPED: PHP with pdo_mysql and curl was not found. The API is NOT verified on MySQL/MariaDB."
+  API="skipped"
+fi
+
 CURRENT_STEP="done"
-printf '\n== RESULT: schema, seed (x2) and workflow tests passed; concurrency tests %s.\n' "$CONCURRENCY"
+printf '\n== RESULT: schema, seed (x2) and workflow tests passed; concurrency tests %s; API tests %s.\n' "$CONCURRENCY" "$API"
 printf '   The disposable database %s was kept so you can inspect it.\n' "$TEST_DB"
+

@@ -25,17 +25,17 @@
         </nav>
       </div>
     </header>
-    <main class="wrap workspace" id="main" data-admin-page="inventory">
+    <main class="wrap workspace" id="main" data-admin-page="inventory" data-roles="admin,cashier">
       <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html"><i data-icon="package"></i>Products</a
+        <a data-admin-only href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a data-admin-only href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html" class="active" aria-current="page"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="sales-payments.html"><i data-icon="receipt"></i>Sales &amp; Payments</a
-        ><a href="users.html"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><a data-admin-only href="users.html"><i data-icon="users"></i>Users</a
+        ><a data-admin-only href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a data-admin-only href="content.html"><i data-icon="layout-grid"></i>Website Content</a
         ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
@@ -45,7 +45,7 @@
           <div>
             <span class="eyebrow">Admin workspace</span>
             <h1>Inventory</h1>
-            <p>Monitor stock levels, reservations, and low-stock items.</p>
+            <p>Record stock received and counted corrections, and watch reservations and low stock. Every change is logged.</p>
           </div>
         </div>
         <div class="workspace-actions">
@@ -55,37 +55,94 @@
               placeholder="Search..." autocomplete="off" />
           </div>
           <label class="check"><input type="checkbox" data-table-filter="low-stock" /> Low stock only</label>
-          <button class="btn-light" type="button" data-open-dialog="stock-dialog"><i data-icon="plus"></i> Adjust stock</button>
+          <button class="btn" type="button" data-stock-open><i data-icon="plus"></i> Record stock</button>
         </div>
         <div class="data-panel">
+          <div class="panel-head">
+            <h2>Stock levels</h2>
+            <p class="panel-count" id="inventory-summary" aria-live="polite"></p>
+          </div>
           <table class="data-table" id="inventory-table"><caption class="sr-only">Stock levels</caption></table>
+        </div>
+        <div class="data-panel">
+          <div class="panel-head"><h2>Stock history</h2><p class="panel-count">Newest first · up to 200 entries</p></div>
+          <div class="workspace-actions movement-filters">
+            <div class="toolbar-field">
+              <label for="movement-product">Product</label>
+              <select class="field" id="movement-product"><option value="">All products</option></select>
+            </div>
+            <div class="toolbar-field">
+              <label for="movement-type">Change</label>
+              <select class="field" id="movement-type">
+                <option value="">All changes</option><option value="stock_in">Stock received</option><option value="adjustment">Correction</option
+                ><option value="pos_sale">POS sale</option><option value="pickup_sale">Picked up</option
+                ><option value="reservation">Reserved for order</option><option value="release">Reservation released</option>
+              </select>
+            </div>
+            <div class="toolbar-field">
+              <label for="movement-from">From</label>
+              <input class="field" id="movement-from" type="date" />
+            </div>
+            <div class="toolbar-field">
+              <label for="movement-to">To</label>
+              <input class="field" id="movement-to" type="date" />
+            </div>
+          </div>
+          <table class="data-table" id="movements-table"><caption class="sr-only">Stock movement history</caption></table>
         </div>
 
       </section>
     </main>
     <dialog class="sheet" id="stock-dialog" aria-labelledby="stock-dialog-title">
-      <form data-admin-form="stock" novalidate>
+      <form id="stock-form" novalidate>
         <div class="dialog-head">
-          <h2 id="stock-dialog-title">Adjust stock</h2>
+          <h2 id="stock-dialog-title">Record stock</h2>
           <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
         </div>
         <div class="dialog-body">
-            <div class="field-wrap">
-              <label for="adjust-product">Product</label>
-              <select class="field" id="adjust-product"><option value="">Choose a product</option></select>
-            </div>
-            <div class="field-wrap">
-              <label for="adjust-quantity">Quantity change</label>
-              <input class="field" id="adjust-quantity" inputmode="numeric" placeholder="e.g. 24 or -2" />
-            </div>
-            <div class="field-wrap">
-              <label for="adjust-reason">Reason</label>
-              <input class="field" id="adjust-reason" maxlength="255" placeholder="Delivery received, damaged items…" />
-            </div>
+          <div class="field-wrap">
+            <label for="adjust-product">Product</label>
+            <select class="field" id="adjust-product"><option value="">Choose a product</option></select>
+          </div>
+          <p class="field-help" id="adjust-current" aria-live="polite"></p>
+          <fieldset class="choice-row">
+            <legend>What happened?</legend>
+            <label class="choice"><input type="radio" name="adjust-type" value="stock_in" checked /> Stock received</label>
+            <label class="choice"><input type="radio" name="adjust-type" value="adjustment" /> Correction after a count</label>
+          </fieldset>
+          <div class="field-wrap">
+            <label for="adjust-quantity" id="adjust-quantity-label">Quantity received</label>
+            <input class="field" id="adjust-quantity" inputmode="numeric" placeholder="24" aria-describedby="adjust-quantity-help" />
+            <p class="field-help" id="adjust-quantity-help">Whole units. For a correction, use a minus sign to remove stock (for example -2).</p>
+          </div>
+          <div class="field-wrap">
+            <label for="adjust-reason">Reason <span class="optional" id="adjust-reason-optional">optional</span></label>
+            <input class="field" id="adjust-reason" maxlength="255" placeholder="Delivery from supplier, damaged items…" />
+          </div>
           <div class="form-status" role="alert" hidden></div>
           <div class="dialog-actions">
             <button class="btn-light" type="button" data-close-dialog>Cancel</button
-            ><button class="btn" type="submit">Save adjustment</button>
+            ><button class="btn" type="submit" id="stock-submit">Save</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="sheet" id="threshold-dialog" aria-labelledby="threshold-title">
+      <form id="threshold-form" novalidate>
+        <div class="dialog-head">
+          <h2 id="threshold-title">Low-stock level</h2>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+        </div>
+        <div class="dialog-body">
+          <p id="threshold-product"></p>
+          <div class="field-wrap">
+            <label for="threshold-value">Flag as low stock at or below</label>
+            <input class="field" id="threshold-value" inputmode="numeric" />
+          </div>
+          <div class="form-status" role="alert" hidden></div>
+          <div class="dialog-actions">
+            <button class="btn-light" type="button" data-close-dialog>Cancel</button
+            ><button class="btn" type="submit">Save</button>
           </div>
         </div>
       </form>

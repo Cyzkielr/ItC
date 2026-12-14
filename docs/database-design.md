@@ -1,6 +1,8 @@
 # Database Design
 
-**Status (2026-12-06):** schema, seed, migrations, and tests are written and statically cross-checked. **None of the SQL has been executed on MySQL/MariaDB yet** (no MySQL/MariaDB server was available where it was written). Treat every "enforced" rule below as *designed*, not *proven*, until `sh database/tests/run_tests.sh` passes on a real server. Record the result in [Verified results](#verified-results).
+**Status (2026-12-14):** the PHP service layer now implements every workflow, and the API tests pass against a SQLite copy of `schema.sql` + `seed.sql` (see `docs/testing.md`). **None of the SQL has been executed on MySQL/MariaDB yet** (no MySQL/MariaDB server was available where it was written). Treat every "enforced" rule below as *designed*, not *proven*, until `sh database/tests/run_tests.sh` passes on a real server. Record the result in [Verified results](#verified-results).
+
+The 13-table design is unchanged in this phase (no new tables or columns).
 
 Target: **MySQL 8.0.16+ or MariaDB 10.5+**, InnoDB, `STRICT_TRANS_TABLES` on (the default in both). CHECK constraints are enforced from MySQL 8.0.16 and MariaDB 10.2.
 
@@ -9,13 +11,14 @@ Target: **MySQL 8.0.16+ or MariaDB 10.5+**, InnoDB, `STRICT_TRANS_TABLES` on (th
 | File | Purpose |
 |---|---|
 | `database/schema.sql` | Creates the 13 tables. No `CREATE DATABASE`/`USE`: you choose the database at import time. |
-| `database/seed.sql` | Store settings, categories, starting products, inventory, and two staff accounts. Safe to run more than once. Website content is not seeded: it comes from `public/assets/data/site-content.json` until an admin publishes changes. |
+| `database/seed.sql` | Store settings, the 7 website categories, the 34 website products (codes JS-001 … JS-034, **demo prices**, **0 in stock**), their inventory rows, and two staff accounts that cannot sign in until you set a password. Safe to run more than once. Website content is not seeded: it comes from `public/assets/data/site-content.json` until an admin publishes changes. |
 | `database/migrations/2026_12_05_001_stabilize_schema.sql` | Upgrades a database built from the **old** schema. Stops unless business tables are empty. |
 | `database/migrations/2026_12_06_001_website_content.sql` | Adds the category columns used by Website Content and removes the old placeholder store settings (only if they still hold the original seed values). Keeps all other data. |
+| `database/migrations/2026_12_14_001_catalogue_seed.sql` | Data only: archives the 9 old sample products, renames/hides old sample categories (only if unchanged). Run `seed.sql` afterwards to add the 34 products. |
 | `database/tests/workflow_procedures.sql` | Reference SQL for each business workflow (test support only; loaded into `*_test` databases). |
 | `database/tests/test_workflows.sql` | 113 checks for seed data, workflows A–G, rollback, and reports. Refuses to run outside a `*_test` database. |
 | `database/tests/test_concurrency.php` | 9 two-connection checks for row locking and overselling. |
-| `database/tests/run_tests.sh` | One command: fresh test database → schema → seed ×2 → procedures → tests → concurrency. |
+| `database/tests/run_tests.sh` | One command: fresh test database → schema → seed ×2 → procedures → tests → concurrency → API tests (`tests/api/run.php --mysql`). |
 
 ## Tables and relationships
 
@@ -98,18 +101,21 @@ store_settings (key/value)
 | Status history uses real order statuses; old ≠ new | `order_status_history` |
 | Staff, orders, transactions, and products referenced by audit rows cannot be deleted (FKs without ON DELETE = RESTRICT); deactivate or cancel instead | foreign keys |
 
-## Rules enforced by the workflow (future PHP service layer)
+## Rules enforced by the PHP service layer
 
-These need several tables or the user's role, so they belong in the service layer. `database/tests/workflow_procedures.sql` is the reference version:
+These need several tables or the user's role, so they live in `backend/services/` (see `docs/architecture.md`). `database/tests/workflow_procedures.sql` is the SQL reference version, and the PHP follows it step by step:
 
 1. Validate input → `START TRANSACTION` → lock rows with `SELECT … FOR UPDATE` → **decide using values read in that locking read** → write business rows, movements, and history → `COMMIT`. Any error → `ROLLBACK`.
-   Under REPEATABLE READ, a plain `SELECT` after the lock can return an older snapshot. Reading stock in the locking read itself is what prevents overselling (concurrency test C2).
-2. Lock several inventory rows in ascending product ID order (avoids deadlocks; test C4).
+   The PHP reads stock in the locking read itself, which is what prevents overselling (concurrency test C2). The app's MySQL sessions use READ COMMITTED (fewer gap locks, so fewer deadlocks); locking reads see the latest committed rows at either level.
+2. Lock order everywhere: orders → transactions → payments → inventory, and several inventory rows in ascending product ID order (avoids deadlocks; test C4). Only inventory rows are locked for a cart (not products or categories). A deadlock or lock-wait timeout is retried (3 attempts).
 3. Prices and totals come from the database, never from the browser.
 4. Only active cashiers/admins may adjust stock, change order status, review payments, complete pickups, or ring up POS sales.
 5. Allowed order status changes: pending → confirmed → ready; pending → ready; active → cancelled (if unpaid); active → completed (if paid). Every change writes `order_status_history`, including creation (`NULL → pending`).
 6. A paid order cannot be cancelled (refunds are not approved); a cancelled order cannot be paid.
-7. Guest orders need a name and phone number.
+7. Guest orders need a name and phone number; registered customers use their profile.
+8. GCash: staff record the reference number from the store's own GCash history when verifying (unique per method). Online GCash orders are paid at the counter during pickup, so checkout asks for no reference.
+9. Demo prices: `store_settings.demo_price_skus` (JSON list of SKUs). An admin saving a different price removes that SKU from the list.
+10. Abuse limits (not business rules; in `backend/config/app.php`): sign-in attempts per email/IP, new accounts per IP, orders per IP, and at most 3 open unpaid orders per mobile number, because reservations do not expire on their own.
 
 ## Structural changes made on 2026-12-05 (and why)
 
@@ -142,8 +148,8 @@ mariadb sari_sari_store < database/seed.sql
 The two seeded staff accounts cannot log in until you give them a password:
 
 ```sh
-php -r 'echo password_hash("choose-a-strong-password", PASSWORD_DEFAULT), PHP_EOL;'
-mariadb sari_sari_store -e "UPDATE users SET password_hash = 'PASTE_HASH' WHERE email = 'admin@janetstore.test'"
+HASH=$(php -r 'echo password_hash("choose-a-strong-password", PASSWORD_DEFAULT);')
+mariadb sari_sari_store -e "UPDATE users SET password_hash = '$HASH' WHERE email = 'admin@janetstore.test'"
 ```
 
 ## Run the tests
@@ -156,7 +162,7 @@ This drops and recreates `sari_sari_store_test` (the name must end in `_test`), 
 
 ### What the tests cover
 
-- **S seed:** counts, prices (sum 189.00), on-hand total 445, nothing reserved, every product has inventory, bcrypt hashes, settings.
+- **S seed:** 7 categories, 34 products JS-001 … JS-034 (demo prices sum 500.00, all 34 listed as demo prices), on hand 0, nothing reserved, every product has inventory, bcrypt hashes, 5 settings.
 - **A inventory:** stock in, adjustments with reasons, negative stock blocked, reserved ≤ on hand, roles, failed adjustments fully rolled back.
 - **B orders:** order + transaction + snapshots + reservations + movements + pending payment; insufficient stock; multi-product all-or-nothing; failure midway rolls back; inactive product; zero quantity; empty cart; Maya rejected; contact required; duplicate GCash reference.
 - **C cancel:** release once, history, no second release, cancelled order cannot be paid.
@@ -166,12 +172,14 @@ This drops and recreates `sari_sari_store_test` (the name must end in `_test`), 
 - **G audit:** movements add up to inventory, every reservation has a movement, history matches current status, references required, audit rows block deletes.
 - **R:** explicit ROLLBACK, sales by channel/category, low-stock list.
 - **Concurrency (PHP):** lock waits, no oversell when a sale commits while another waits, exactly one winner for the last unit, no deadlocks with opposite cart order.
+- **API tests (`tests/api/`):** the PHP services end to end over HTTP, with simultaneous requests; see `docs/testing.md`.
 
 ## Verified results
 
 | Date | Server | Command | Result |
 |---|---|---|---|
 | 2026-12-05 | none available | static cross-check of every table/column/ENUM reference; `php -l`; `sh -n` | Passed (no SQL executed) |
+| 2026-12-14 | SQLite 3.45 stand-in (translated schema) | `php tests/api/run.php` | 227/227 passed (row locks not exercised) |
 | *pending* | *your MariaDB/MySQL version* | `sh database/tests/run_tests.sh` | *not yet run* |
 
 ## Known limitations
@@ -180,4 +188,6 @@ This drops and recreates `sari_sari_store_test` (the name must end in `_test`), 
 - MySQL 8.0.20+ may print a deprecation warning for `SELECT … INTO … FOR UPDATE` in the test procedures; it is harmless.
 - Contact details for registered customers versus guests are checked in the workflow, not by a CHECK constraint.
 - The Website Content migration and the new category columns have only been tested on a SQLite stand-in through the PHP API, not on MySQL/MariaDB.
-- The frontend sample data shows some reserved stock; the seed starts with none reserved, because reserved stock must come from real reservations.
+- The PHP services and the 2026-12-14 migration have only run on the SQLite stand-in, not on MySQL/MariaDB.
+- Old databases seeded with the 9 sample products have stock without stock movements; the migration archives those products.
+- Reservations never expire; staff cancel abandoned unpaid orders by hand.

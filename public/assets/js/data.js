@@ -22,9 +22,9 @@ window.STORE_FALLBACK_DATA = {
     },
     {
       id: 'gcash',
-      label: 'GCash (manual verification)',
-      posLabel: 'GCash (manual verification)',
-      note: 'Store staff verify every GCash payment by hand. Your order stays unpaid until a staff member confirms it. Never share your MPIN, OTP, or password with anyone.',
+      label: 'GCash at pickup',
+      posLabel: 'GCash (checked by staff)',
+      note: 'Pay with GCash at the counter when you collect your order. Staff check the payment in the store\'s GCash account before handing it over. Never share your MPIN, OTP, or password with anyone.',
     },
   ],
 

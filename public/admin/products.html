@@ -28,14 +28,14 @@
     <main class="wrap workspace" id="main" data-admin-page="products">
       <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html" class="active" aria-current="page"><i data-icon="package"></i>Products</a
+        <a data-admin-only href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a data-admin-only href="products.html" class="active" aria-current="page"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="sales-payments.html"><i data-icon="receipt"></i>Sales &amp; Payments</a
-        ><a href="users.html"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><a data-admin-only href="users.html"><i data-icon="users"></i>Users</a
+        ><a data-admin-only href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a data-admin-only href="content.html"><i data-icon="layout-grid"></i>Website Content</a
         ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
@@ -45,20 +45,14 @@
           <div>
             <span class="eyebrow">Admin workspace</span>
             <h1>Products</h1>
-            <p>Add, edit, and remove products, and see the categories they belong to.</p>
+            <p>Add, edit, archive, and remove products, and manage their categories.</p>
           </div>
         </div>
-        <div class="prototype-note" role="note">
-          <i data-icon="triangle-alert"></i>
-          <div>
-            <strong>Prototype: product changes stay in this browser.</strong>
-            <p>Add, edit, and delete update the catalogue on this device only. Nothing is sent to the store's system,
-              and other devices will not see the changes. Prices marked "demo" and the availability of the supplied
-              products are placeholder values, not the store's real prices or stock.
-              <a href="../products.html">Open the public catalogue</a></p>
-            <button class="btn-light" type="button" id="prototype-reset" hidden><i data-icon="rotate-ccw"></i> Undo all product changes</button>
-          </div>
-        </div>
+        <p class="connection-note" role="note">
+          <i data-icon="info"></i>
+          <span>Prices marked <strong>demo</strong> are placeholders until Janet Store sets its real prices: saving a different
+            price removes the mark. Stock is recorded on the <a href="inventory.html">Inventory</a> page.</span>
+        </p>
         <div class="workspace-actions">
           <div class="toolbar-field">
             <label for="table-search">Search products</label>
@@ -100,13 +94,13 @@
           <p class="form-hint">Fields marked <span class="req" aria-hidden="true">*</span><span class="sr-only">with an asterisk</span> are required.</p>
           <div class="field-wrap">
             <label for="product-name">Product name <span class="req" aria-hidden="true">*</span></label>
-            <input class="field" id="product-name" maxlength="120" required autocomplete="off" />
+            <input class="field" id="product-name" maxlength="180" required autocomplete="off" />
           </div>
           <div class="form-pair">
             <div class="field-wrap">
               <label for="product-sku">SKU (product code) <span class="optional">optional</span></label>
-              <input class="field" id="product-sku" maxlength="40" autocomplete="off" autocapitalize="characters" aria-describedby="product-sku-help" />
-              <p class="field-help" id="product-sku-help">Leave empty until the store assigns codes.</p>
+              <input class="field" id="product-sku" maxlength="80" autocomplete="off" autocapitalize="characters" aria-describedby="product-sku-help" />
+              <p class="field-help" id="product-sku-help">Leave empty for the next automatic code (JS-0…).</p>
             </div>
             <div class="field-wrap">
               <label for="product-category">Category <span class="req" aria-hidden="true">*</span></label>
@@ -116,19 +110,29 @@
           <div class="form-pair">
             <div class="field-wrap">
               <label for="product-unit">Selling unit <span class="req" aria-hidden="true">*</span></label>
-              <input class="field" id="product-unit" maxlength="40" required placeholder="1 pack" />
+              <input class="field" id="product-unit" maxlength="60" required placeholder="Per pack" />
             </div>
             <div class="field-wrap">
               <label for="product-price">Selling price (₱) <span class="req" aria-hidden="true">*</span></label>
               <input class="field" id="product-price" inputmode="decimal" required placeholder="18.50" />
             </div>
           </div>
-          <fieldset class="choice-row">
-            <legend>Availability</legend>
-            <label class="choice"><input type="radio" name="availability" value="in" checked /> In stock</label>
-            <label class="choice"><input type="radio" name="availability" value="out" /> Out of stock</label>
-            <p class="field-help">For this prototype you set it here. In the finished system it will follow the inventory counts.</p>
-          </fieldset>
+          <div class="form-pair">
+            <fieldset class="choice-row">
+              <legend>In the store</legend>
+              <label class="choice"><input type="radio" name="active" value="yes" checked /> Shown and sold</label>
+              <label class="choice"><input type="radio" name="active" value="no" /> Archived (hidden)</label>
+            </fieldset>
+            <div class="field-wrap">
+              <label for="product-threshold">Low-stock level</label>
+              <input class="field" id="product-threshold" inputmode="numeric" placeholder="5" aria-describedby="product-threshold-help" />
+              <p class="field-help" id="product-threshold-help">Flag the product when this many or fewer can be sold.</p>
+            </div>
+          </div>
+          <div class="field-wrap">
+            <label for="product-description">Description <span class="optional">optional</span></label>
+            <textarea class="field" id="product-description" maxlength="1000" rows="2"></textarea>
+          </div>
           <div class="field-wrap product-image-field">
             <span class="label" id="product-image-label">Product photo</span>
             <div class="product-image-row">
@@ -140,7 +144,7 @@
                 <input class="field visually-hidden-file" id="product-image-file" type="file" accept="image/jpeg,image/png,image/webp"
                   aria-describedby="product-image-help" />
                 <button class="btn-light" type="button" id="product-image-remove" hidden>Remove photo</button>
-                <p class="field-help" id="product-image-help">JPG, PNG, or WebP, up to 5 MB. It is resized to fit this browser's storage.</p>
+                <p class="field-help" id="product-image-help">JPG, PNG, or WebP, up to 2 MB. It is uploaded when you choose it and used once you save.</p>
                 <p class="field-help" id="product-image-note" aria-live="polite"></p>
               </div>
             </div>
@@ -155,18 +159,19 @@
     </dialog>
     <dialog class="sheet" id="delete-product-dialog" aria-labelledby="delete-product-title" aria-describedby="delete-product-text">
       <div class="dialog-head">
-        <h2 id="delete-product-title">Delete this product?</h2>
+        <h2 id="delete-product-title">Remove this product?</h2>
         <button class="icon-btn" type="button" data-close-dialog aria-label="Keep the product"><i data-icon="x"></i></button>
       </div>
       <div class="dialog-body">
         <div id="delete-product-summary"></div>
-        <p id="delete-product-text">It will disappear from the catalogue, the POS, and the store pages <strong>in this browser</strong>.
-          You can bring it back with "Undo all product changes".</p>
+        <p id="delete-product-text">A product that was never ordered, sold, or stocked is deleted for good. A product with any
+          history is <strong>archived</strong> instead: hidden from the store and the POS, but kept for receipts and reports.
+          You can restore an archived product later.</p>
         <div class="form-status" role="alert" hidden></div>
       </div>
       <div class="dialog-actions dialog-actions-split">
         <button class="btn-light" type="button" data-close-dialog>Cancel</button
-        ><button class="btn btn-danger" type="button" data-confirm-delete><i data-icon="trash-2"></i> Delete product</button>
+        ><button class="btn btn-danger" type="button" data-confirm-delete><i data-icon="trash-2"></i> Remove product</button>
       </div>
     </dialog>
     <dialog class="sheet" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
@@ -192,8 +197,9 @@
               <input class="field" id="category-name" maxlength="100" />
             </div>
             <div class="field-wrap">
-              <label for="category-slug">Slug (used in links)</label>
-              <input class="field" id="category-slug" maxlength="110" placeholder="canned-goods" />
+              <label for="category-slug">Link name <span class="optional">optional</span></label>
+              <input class="field" id="category-slug" maxlength="110" placeholder="canned-goods" aria-describedby="category-slug-help" />
+              <p class="field-help" id="category-slug-help">Made from the name if left empty. It cannot be changed later.</p>
             </div>
           <div class="form-status" role="alert" hidden></div>
           <div class="dialog-actions">

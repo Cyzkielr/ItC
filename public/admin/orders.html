@@ -25,17 +25,17 @@
         </nav>
       </div>
     </header>
-    <main class="wrap workspace" id="main" data-admin-page="orders">
+    <main class="wrap workspace" id="main" data-admin-page="orders" data-roles="admin,cashier">
       <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html"><i data-icon="package"></i>Products</a
+        <a data-admin-only href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a data-admin-only href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html" class="active" aria-current="page"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="sales-payments.html"><i data-icon="receipt"></i>Sales &amp; Payments</a
-        ><a href="users.html"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><a data-admin-only href="users.html"><i data-icon="users"></i>Users</a
+        ><a data-admin-only href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a data-admin-only href="content.html"><i data-icon="layout-grid"></i>Website Content</a
         ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
@@ -45,7 +45,7 @@
           <div>
             <span class="eyebrow">Admin workspace</span>
             <h1>Pickup Orders</h1>
-            <p>Review customer pickup orders. Payment status is tracked separately from pickup status.</p>
+            <p>Prepare pickup orders, take payment at the counter, and hand them over. Payment status is tracked separately from pickup status.</p>
           </div>
         </div>
         <div class="workspace-actions">
@@ -56,8 +56,13 @@
           </div>
           <div class="toolbar-field">
             <label for="filter-status">Order status</label>
-            <select class="field" id="filter-status" data-table-filter="status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="ready">Ready for pickup</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
+            <select class="field" id="filter-status" data-table-filter="status"><option value="all">All statuses</option><option value="active">Open (not picked up)</option><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="ready">Ready for pickup</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select>
           </div>
+          <div class="toolbar-field">
+            <label for="filter-date">Placed on</label>
+            <input class="field" id="filter-date" type="date" />
+          </div>
+          <button class="btn-light" type="button" data-reload><i data-icon="refresh-cw"></i> Refresh</button>
         </div>
         <div class="data-panel">
           <table class="data-table" id="orders-table"><caption class="sr-only">Pickup orders</caption></table>
@@ -65,6 +70,58 @@
 
       </section>
     </main>
+    <dialog class="sheet sheet-wide" id="order-dialog" aria-labelledby="order-title">
+      <div class="dialog-head">
+        <h2 id="order-title">Order</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body" id="order-body"></div>
+      <div class="dialog-body order-actions" id="order-actions"></div>
+    </dialog>
+    <dialog class="sheet" id="collect-dialog" aria-labelledby="collect-title">
+      <form id="collect-form" novalidate>
+        <div class="dialog-head">
+          <h2 id="collect-title">Take payment</h2>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+        </div>
+        <div class="dialog-body">
+          <div id="collect-summary"></div>
+          <fieldset class="choice-row">
+            <legend>How did the customer pay?</legend>
+            <label class="choice"><input type="radio" name="collect-method" value="cash" checked /> Cash</label>
+            <label class="choice"><input type="radio" name="collect-method" value="gcash" /> GCash</label>
+          </fieldset>
+          <div id="collect-gcash" hidden>
+            <ul class="checklist">
+              <li>Open the store's own GCash account and find this payment. A screenshot from the customer is not proof.</li>
+              <li>Check that the amount is exactly the order total.</li>
+              <li>Never ask for the customer's MPIN, OTP, or password.</li>
+            </ul>
+            <div class="field-wrap">
+              <label for="collect-reference">GCash reference number</label>
+              <input class="field" id="collect-reference" maxlength="40" autocomplete="off" inputmode="numeric" />
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="collect-complete" checked /> The customer is taking the order now (mark as picked up)</label>
+          <div class="form-status" role="alert" hidden></div>
+          <div class="dialog-actions">
+            <button class="btn-light" type="button" data-close-dialog>Cancel</button
+            ><button class="btn" type="submit" id="collect-submit">Record payment</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="sheet" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="dialog-head">
+        <h2 id="confirm-title">Are you sure?</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Cancel"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body"><p id="confirm-message"></p></div>
+      <div class="dialog-actions dialog-actions-split">
+        <button class="btn-light" type="button" data-close-dialog>Keep order</button
+        ><button class="btn btn-danger" type="button" data-confirm-yes>Confirm</button>
+      </div>
+    </dialog>
     <script src="../assets/js/data.js"></script>
     <script src="../assets/js/icons.js"></script>
     <script src="../assets/js/core.js"></script>

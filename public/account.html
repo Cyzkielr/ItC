@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
+    <title>Your Account | Janet Store</title>
+    <meta name="robots" content="noindex" />
+    <meta name="application-name" content="Janet Store" />
+    <meta name="theme-color" content="#f3f0d8" />
+    <link rel="stylesheet" href="assets/css/styles.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
+  </head>
+  <body>
+    <a class="sr-only" href="#main">Skip to content</a>
+    <div class="topline" data-site-topline hidden>
+      <div class="wrap">
+        <span data-site-text="info.area" data-hide-empty></span><span data-site-phone-line hidden
+          >Contact: <span data-site-text="info.phone"></span></span>
+      </div>
+    </div>
+    <header class="navbar">
+      <div class="wrap navinner">
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small data-site-text="identity.tagline">Sari-sari store</small></span></a
+        ><button class="menu-toggle" type="button" aria-label="Menu" aria-controls="site-nav" aria-expanded="false">
+          <i data-icon="menu"></i>
+        </button>
+        <nav class="navlinks" id="site-nav" aria-label="Main">
+          <a href="index.html" data-nav="home">Home</a><a href="products.html" data-nav="products">Products</a
+          ><a href="visit.html" data-nav="visit">Visit Us</a
+          ><a href="account.html" data-nav-fixed="account" aria-current="page">My account</a>
+        </nav>
+        <a class="cart-button cart-link" href="cart.html" aria-label="Shopping cart"
+          ><i data-icon="shopping-cart"></i><span class="cart-label">Cart</span
+          ><span class="count" data-cart-count>0</span></a
+        >
+      </div>
+    </header>
+    <main id="main">
+      <div class="wrap page-head" id="account-root">
+        <section id="account-signed-out" hidden>
+          <span class="eyebrow">Customer account</span>
+          <h1>Create an account.</h1>
+          <p class="lead">Keep your details for faster pickup orders and see all your orders in one place.
+            You can still order without an account.</p>
+          <div class="account-grid">
+            <div class="panel">
+              <form id="register-form" novalidate>
+                <h2 class="panel-title">Your details</h2>
+                <div class="field-wrap">
+                  <label for="reg-name">Full name</label
+                  ><input class="field" id="reg-name" maxlength="150" autocomplete="name" required />
+                </div>
+                <div class="field-wrap" style="margin-top: 12px">
+                  <label for="reg-email">Email (used to sign in)</label
+                  ><input class="field" id="reg-email" type="email" maxlength="190" autocomplete="email" required />
+                </div>
+                <div class="field-wrap" style="margin-top: 12px">
+                  <label for="reg-phone">Mobile number</label
+                  ><input class="field" id="reg-phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel"
+                    placeholder="09XX XXX XXXX" required />
+                </div>
+                <div class="field-wrap" style="margin-top: 12px">
+                  <label for="reg-password">Password</label
+                  ><input class="field" id="reg-password" type="password" minlength="8" maxlength="200"
+                    autocomplete="new-password" required aria-describedby="reg-password-help" />
+                  <p class="field-help" id="reg-password-help">At least 8 characters.</p>
+                </div>
+                <p class="form-status" role="alert" hidden></p>
+                <button class="btn" type="submit" style="margin-top: 16px; width: 100%">Create account</button>
+              </form>
+            </div>
+            <aside class="panel">
+              <h2 class="panel-title">Already have an account?</h2>
+              <p><a class="btn-light" href="login.html?next=account.html">Sign in</a></p>
+              <p class="muted">We only use your mobile number for your pickup orders.</p>
+            </aside>
+          </div>
+        </section>
+        <section id="account-signed-in" hidden>
+          <span class="eyebrow">Your account</span>
+          <h1>Hello, <span id="account-name"></span>.</h1>
+          <div class="account-grid">
+            <div class="panel">
+              <h2 class="panel-title">Your orders</h2>
+              <ul class="account-orders" id="account-orders"></ul>
+            </div>
+            <aside>
+              <div class="panel">
+                <form id="profile-form" novalidate>
+                  <h2 class="panel-title">Details</h2>
+                  <div class="field-wrap">
+                    <label for="profile-name">Full name</label
+                    ><input class="field" id="profile-name" maxlength="150" autocomplete="name" />
+                  </div>
+                  <div class="field-wrap" style="margin-top: 12px">
+                    <label for="profile-email">Email</label
+                    ><input class="field" id="profile-email" type="email" readonly aria-describedby="profile-email-help" />
+                    <p class="field-help" id="profile-email-help">Your sign-in email cannot be changed here.</p>
+                  </div>
+                  <div class="field-wrap" style="margin-top: 12px">
+                    <label for="profile-phone">Mobile number</label
+                    ><input class="field" id="profile-phone" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" />
+                  </div>
+                  <p class="form-status" role="alert" hidden></p>
+                  <button class="btn" type="submit" style="margin-top: 14px">Save details</button>
+                </form>
+              </div>
+              <div class="panel" style="margin-top: 16px">
+                <form id="password-form" novalidate>
+                  <h2 class="panel-title">Change password</h2>
+                  <div class="field-wrap">
+                    <label for="current-password">Current password</label
+                    ><input class="field" id="current-password" type="password" maxlength="200" autocomplete="current-password" />
+                  </div>
+                  <div class="field-wrap" style="margin-top: 12px">
+                    <label for="new-password">New password</label
+                    ><input class="field" id="new-password" type="password" minlength="8" maxlength="200" autocomplete="new-password" />
+                  </div>
+                  <p class="form-status" role="alert" hidden></p>
+                  <button class="btn-light" type="submit" style="margin-top: 14px">Change password</button>
+                </form>
+              </div>
+              <button class="btn-light" type="button" id="account-signout" style="margin-top: 16px; width: 100%">Sign out</button>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </main>
+    <div class="stripe"></div>
+    <footer class="footer" data-site-show="footer.visible">
+      <div class="wrap footer-inner">
+        <a class="brand" href="index.html"
+          ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small data-site-text="identity.tagline">Sari-sari store</small></span></a
+        >
+        <p>
+          <span data-site-text="footer.description" data-hide-empty>Everyday essentials, sized for every budget. Pickup only.</span><br
+          /><span data-site-text="footer.copyright" data-hide-empty>© 2026 Janet Store</span>
+        </p>
+        <p class="footer-contact" data-site-footer-contact hidden></p>
+        <p class="footer-links">
+          <a href="visit.html" data-footer-link="visit">Visit Us</a
+          ><a href="products.html" data-footer-link="products">Products</a
+          ><a href="login.html" data-footer-link="login">Staff Login</a>
+        </p>
+      </div>
+    </footer>
+    <div class="mobilebar">
+      <nav aria-label="Quick links">
+        <a href="index.html"><i data-icon="house"></i><span>Home</span></a
+        ><a href="products.html"><i data-icon="shopping-basket"></i><span>Shop</span></a
+        ><a href="index.html#categories"><i data-icon="layout-grid"></i><span>Categories</span></a
+        ><a href="visit.html" data-nav="visit"><i data-icon="store"></i><span>Visit</span></a>
+      </nav>
+    </div>
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/icons.js"></script>
+    <script src="assets/js/core.js"></script>
+    <script src="assets/js/site.js"></script>
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/pwa.js"></script>
+  </body>
+</html>

@@ -30,14 +30,23 @@
     return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  // Server times are store time (Philippines, UTC+8) written as "2026-12-14 09:30:00".
+  T.parseDate = (value) => {
+    const text = String(value ?? '');
+    const server = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(text);
+    return new Date(server ? text.replace(' ', 'T') + '+08:00' : text);
+  };
+  // Dates are always shown in store time, whatever the device's time zone.
   T.formatDate = (iso, withTime = false) => {
-    const d = new Date(iso);
+    const d = T.parseDate(iso);
     if (Number.isNaN(d.getTime())) return '—';
     const options = withTime
-      ? { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }
-      : { month: 'short', day: '2-digit', year: 'numeric' };
+      ? { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' }
+      : { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'Asia/Manila' };
     return d.toLocaleString('en-PH', options);
   };
+  // Today's date in store time as YYYY-MM-DD (for date filters).
+  T.storeToday = () => new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
   /* ---------- 2. Safe browser storage ---------- */
 
@@ -106,13 +115,13 @@
 
   /*
    * Every page asks StoreApp.api for data and gets a Promise back.
-   *  - With the PHP API running, data comes from the database (public/api/*.php).
-   *  - Without it (for example a static preview), pages fall back to the bundled
-   *    files: assets/data/site-content.json and the catalogue in data.js.
+   *  - With the PHP API running, everything comes from the database (public/api/*.php):
+   *    catalogue, orders, POS sales, stock, payments, reports, accounts.
+   *  - Without it (for example a static preview), only READ-ONLY pages fall back to
+   *    the bundled files (assets/data/site-content.json and the catalogue in data.js).
+   *    Every write (orders, sales, stock, payments, products) needs the server and
+   *    fails with OfflineError: nothing is ever pretended to be saved.
    * A real server error (JSON error response) is never hidden by the fallback.
-   *
-   * Write actions that have no server endpoint yet (orders, POS sales, stock,
-   * payments) reject with NotConnectedError so the page shows an honest message.
    */
   const FALLBACK = window.STORE_FALLBACK_DATA;
 
@@ -240,164 +249,88 @@
         source: 'bundled',
       };
     }
-    // Product changes made on Admin > Products in this browser (prototype only).
-    catalog.baseProducts = copy(catalog.products);
-    catalog.products = T.prototypeProducts.apply(catalog.products, catalog.source);
     return catalog;
   }
 
-  /*
-   * Prototype product changes (frontend only, TEMPORARY).
-   *
-   * Admin > Products can add, edit, and delete products so the screens can be
-   * reviewed before the backend exists. Those changes are kept ONLY in this
-   * browser's localStorage, as a list of differences on top of the catalogue:
-   *   { v: 1, source: 'bundled' | 'server', added: [product], changed: { id: product }, removed: [id] }
-   * Nothing is sent to a server, other devices never see it, and clearing the
-   * browser's site data (or "Undo all product changes") brings back the catalogue.
-   * Replace this with real product API calls in the backend phase.
-   */
-  const PROTOTYPE_KEY = 'store_prototype_products';
-  const IMAGE_PATTERN = /^(assets\/images\/[\w./-]+\.(webp|png|jpe?g|svg)|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/;
-  const PRODUCT_LIMITS = { name: 120, sku: 40, unit: 40 };
-
-  // Returns a clean product, or null when the saved data is not a usable product.
-  function cleanProduct(p) {
-    if (!p || typeof p !== 'object') return null;
-    const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-    const product = {
-      id: text(p.id, 60),
-      sku: text(p.sku, PRODUCT_LIMITS.sku), // optional: the store has not assigned codes yet
-      name: text(p.name, PRODUCT_LIMITS.name),
-      unit: text(p.unit, PRODUCT_LIMITS.unit),
-      price: Math.round(Number(p.price) * 100) / 100,
-      demoPrice: p.demoPrice === true,
-      categoryId: text(p.categoryId, 60),
-      image: typeof p.image === 'string' && IMAGE_PATTERN.test(p.image) ? p.image : '',
-      inStock: p.inStock !== false,
-    };
-    const valid = product.id && product.name && product.unit && product.categoryId &&
-      Number.isFinite(product.price) && product.price > 0 && product.price <= 1000000;
-    return valid ? product : null;
+  // Product changes used to be kept in this browser by the frontend prototype.
+  // Products now live in the database, so that old local copy is removed.
+  try {
+    localStorage.removeItem('store_prototype_products');
+  } catch (error) {
+    /* storage unavailable */
   }
 
-  const emptyChanges = (source) => ({ v: 1, source, added: [], changed: {}, removed: [] });
-
-  T.prototypeProducts = {
-    key: PROTOTYPE_KEY,
-
-    /** The saved differences, cleaned. Always returns a usable object. */
-    read(source) {
-      const saved = T.storage.get(PROTOTYPE_KEY, null, (v) => v && typeof v === 'object' && v.v === 1);
-      if (!saved || (source && saved.source !== source)) return emptyChanges(source || 'bundled');
-      return {
-        v: 1,
-        source: saved.source,
-        added: (Array.isArray(saved.added) ? saved.added : []).map(cleanProduct).filter(Boolean),
-        changed: Object.fromEntries(
-          Object.entries(saved.changed && typeof saved.changed === 'object' ? saved.changed : {})
-            .map(([id, p]) => [id, cleanProduct(p)])
-            .filter(([id, p]) => p && p.id === id)
-        ),
-        removed: (Array.isArray(saved.removed) ? saved.removed : []).filter((id) => typeof id === 'string'),
-      };
-    },
-
-    /** Applies the saved differences to a catalogue product list. */
-    apply(products, source) {
-      const changes = this.read(source);
-      const removed = new Set(changes.removed);
-      return products
-        .filter((p) => !removed.has(p.id))
-        .map((p) => (changes.changed[p.id] ? { ...p, ...changes.changed[p.id] } : p))
-        .concat(changes.added.filter((p) => !removed.has(p.id)));
-    },
-
-    hasChanges(source) {
-      const c = this.read(source);
-      return c.added.length + Object.keys(c.changed).length + c.removed.length > 0;
-    },
-
-    /** Adds or updates one product. Resolves with the saved product; rejects when the browser cannot save. */
-    async save(product, source) {
-      const clean = cleanProduct(product);
-      if (!clean) throw new Error('The product details are incomplete.');
-      const catalog = await T.api.getCatalog();
-      const changes = this.read(source);
-      const isBase = catalog.baseProducts.some((p) => p.id === clean.id);
-      if (isBase) changes.changed[clean.id] = clean;
-      else {
-        const at = changes.added.findIndex((p) => p.id === clean.id);
-        if (at >= 0) changes.added[at] = clean;
-        else changes.added.push(clean);
-      }
-      changes.removed = changes.removed.filter((id) => id !== clean.id);
-      this.write(changes);
-      return clean;
-    },
-
-    /** Deletes one product from this browser's catalogue. */
-    async remove(id, source) {
-      const catalog = await T.api.getCatalog();
-      const changes = this.read(source);
-      if (catalog.baseProducts.some((p) => p.id === id)) {
-        delete changes.changed[id];
-        if (!changes.removed.includes(id)) changes.removed.push(id);
-      } else {
-        changes.added = changes.added.filter((p) => p.id !== id);
-      }
-      this.write(changes);
-    },
-
-    /** Forgets every prototype change in this browser. */
-    reset() {
-      try {
-        localStorage.removeItem(PROTOTYPE_KEY);
-      } catch (error) {
-        /* storage unavailable: nothing saved */
-      }
-      catalogPromise = null;
-    },
-
-    write(changes) {
-      if (!T.storage.set(PROTOTYPE_KEY, changes)) {
-        throw new Error('This browser could not save the change (storage may be full). Try a smaller image.');
-      }
-      catalogPromise = null; // the next read rebuilds the catalogue with the change
-    },
-
-    /** Lets a page reload its catalogue after another tab changed it. */
-    refresh() {
-      catalogPromise = null;
-    },
+  // Makes sure a CSRF token is known before the first write of the page.
+  const ensureToken = async () => {
+    if (!csrfToken) await T.request('auth.php');
+  };
+  // POST helper: { action, ...fields } -> response body.
+  const post = async (path, body) => {
+    await ensureToken();
+    return T.request(path, { method: 'POST', body });
+  };
+  const query = (params) => {
+    const clean = Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '' && v !== 'all'));
+    const text = new URLSearchParams(clean).toString();
+    return text ? '?' + text : '';
   };
 
   T.api = {
+    // ----- Public website
     getSiteContent: () => (contentPromise ||= loadContent()),
     getCatalog: () => (catalogPromise ||= loadCatalog()),
+    refreshCatalog: () => {
+      catalogPromise = null;
+      return T.api.getCatalog();
+    },
     getCategories: async () => copy((await T.api.getCatalog()).categories),
     getProducts: async () => copy((await T.api.getCatalog()).products),
     getPaymentMethods: () => fallback('paymentMethods'),
-    // Staff records: no server endpoints yet, so these lists start empty.
-    getInventory: () => fallback('inventory'),
-    getOrders: () => fallback('orders'),
-    getTransactions: () => fallback('transactions'),
-    getPayments: () => fallback('payments'),
-    /*
-     * Admin > Sales & Payments. Transactions and payments stay separate records
-     * (separate tables and, later, separate endpoints); the page only shows them
-     * together. connected: false = no sales/payment endpoints yet, so the page
-     * shows "not connected" instead of zero totals. When the endpoints exist, load
-     * both lists from them here and return connected: true.
-     */
-    getSalesRecords: async () => {
-      const [transactions, payments] = await Promise.all([fallback('transactions'), fallback('payments')]);
-      return { transactions, payments, connected: false };
+
+    // ----- Customer: orders and account
+    placeOrder: (order) => post('orders.php', { action: 'place', ...order }),
+    lookupOrder: (reference, phone) => T.request('orders.php' + query({ reference, phone })),
+    cancelOrder: (reference, phone) => post('orders.php', { action: 'cancel', reference, phone }),
+    register: (fields) => post('auth.php', { action: 'register', ...fields }),
+    getAccount: () => T.request('account.php'),
+    updateProfile: (fields) => post('account.php', { action: 'update', ...fields }),
+    changePassword: (currentPassword, newPassword) => post('account.php', { action: 'password', currentPassword, newPassword }),
+
+    // ----- Staff (every call is also checked on the server)
+    admin: {
+      dashboard: () => T.request('admin/dashboard.php'),
+      products: () => T.request('admin/products.php'),
+      saveProduct: (product) => post('admin/products.php', { action: product.id ? 'update' : 'create', ...product }),
+      deleteProduct: (id) => post('admin/products.php', { action: 'delete', id }),
+      setProductActive: (id, active) => post('admin/products.php', { action: active ? 'activate' : 'archive', id }),
+      categories: () => T.request('admin/categories.php'),
+      createCategory: (fields) => post('admin/categories.php', { action: 'create', ...fields }),
+      deleteCategory: (id) => post('admin/categories.php', { action: 'delete', id }),
+      async uploadImage(file, purpose) {
+        await ensureToken();
+        const form = new FormData();
+        form.append('purpose', purpose);
+        form.append('image', file);
+        return T.request('admin/upload.php', { method: 'POST', form });
+      },
+      inventory: () => T.request('admin/inventory.php'),
+      movements: (filters) => T.request('admin/inventory.php' + query({ view: 'movements', ...filters })),
+      adjustStock: (fields) => post('admin/inventory.php', { action: 'adjust', ...fields }),
+      setThreshold: (productId, lowStockThreshold) => post('admin/inventory.php', { action: 'threshold', productId, lowStockThreshold }),
+      orders: (filters) => T.request('admin/orders.php' + query(filters)),
+      order: (id) => T.request('admin/orders.php' + query({ id })),
+      orderAction: (id, action, fields = {}) => post('admin/orders.php', { action, id, ...fields }),
+      sales: (filters) => T.request('admin/payments.php' + query(filters)),
+      sale: (id) => T.request('admin/payments.php' + query({ id })),
+      reviewPayment: (paymentId, decision, gcashReference) =>
+        post('admin/payments.php', { action: 'review', paymentId, decision, gcashReference }),
+      posProducts: () => T.request('admin/pos.php'),
+      posSale: (sale) => post('admin/pos.php', { action: 'sale', ...sale }),
+      report: (params) => T.request('admin/reports.php' + query(params)),
+      users: () => T.request('admin/users.php'),
+      customer: (customerId) => T.request('admin/users.php' + query({ customerId })),
+      userAction: (action, fields) => post('admin/users.php', { action, ...fields }),
     },
-    getUsers: () => fallback('users'),
-    getSalesSummary: () => fallback('salesSummary'),
-    // Not connected yet: every write without an endpoint is refused honestly.
-    notConnected: (action) => Promise.reject(new NotConnectedError(action)),
   };
 
   /* ---------- 6. Shared UI ---------- */
@@ -416,8 +349,17 @@
       pending: 'Awaiting verification',
       verified: 'Paid',
       rejected: 'Rejected',
+      void: 'Not needed (cancelled)',
     },
-    paymentMethod: { cash: 'Cash on pickup', gcash: 'GCash' },
+    paymentMethod: { cash: 'Cash', gcash: 'GCash' },
+    movement: {
+      stock_in: 'Stock received',
+      adjustment: 'Correction',
+      pos_sale: 'POS sale',
+      pickup_sale: 'Picked up',
+      reservation: 'Reserved for order',
+      release: 'Reservation released',
+    },
     channel: { pos: 'POS', online: 'Online pickup' },
     role: { admin: 'Admin', cashier: 'Cashier', customer: 'Customer' },
   };
@@ -433,6 +375,7 @@
       verified: '',
       rejected: 'danger',
       cancelled: 'danger',
+      void: 'muted',
     })[value] ?? '';
 
   T.badge = (text, tone = '') => `<span class="status ${tone}">${T.escapeHTML(text)}</span>`;
@@ -517,25 +460,40 @@
   }
 
   /*
-   * Staff pages (admin/*, pos.html). When the server is running, a visitor without
-   * the right role is sent to the sign-in page. This only improves the experience:
-   * every protected action is also checked on the server.
-   * Without a server (static preview) the pages keep working with local data only.
+   * Staff pages (admin/*, pos.html). Each page says who may open it:
+   *   <main data-admin-page="..." data-roles="admin,cashier">   (default: admin only)
+   * A visitor without the right role is sent to the sign-in page, and links
+   * marked data-admin-only are hidden from cashiers. This only improves the
+   * experience: every request is checked again on the server.
+   * T.staffUser resolves with the signed-in staff user (or null without a server).
    */
+  let resolveStaff;
+  T.staffUser = new Promise((resolve) => (resolveStaff = resolve));
+
   function initStaffSession() {
-    const isAdminPage = Boolean(T.$('[data-admin-page]'));
+    const main = T.$('[data-admin-page]');
     const isPosPage = document.body.classList.contains('pos-page');
-    if (!isAdminPage && !isPosPage) return;
+    if (!main && !isPosPage) {
+      resolveStaff(null);
+      return;
+    }
+    const roles = (main?.dataset.roles || (isPosPage ? 'admin,cashier' : 'admin')).split(',');
 
     T.auth
       .session()
       .then(({ user }) => {
-        const allowed = user && (user.role === 'admin' || (isPosPage && user.role === 'cashier'));
-        if (!allowed) {
+        if (!user || !roles.includes(user.role)) {
           const here = location.href.slice(T.siteRoot.length).split(/[?#]/)[0];
           location.replace(T.assetUrl('login.html?next=' + encodeURIComponent(here)));
           return;
         }
+        document.documentElement.dataset.role = user.role;
+        if (user.role !== 'admin') {
+          T.$$('[data-admin-only]').forEach((el) => (el.hidden = true));
+          // The admin overview is for admins; a cashier's "home" is the order list.
+          T.$$('.navbar a.brand[href="index.html"]').forEach((a) => (a.href = 'orders.html'));
+        }
+        T.$$('[data-staff-name]').forEach((el) => (el.textContent = user.name));
         T.$$('[data-sign-out]').forEach((button) => {
           button.hidden = false;
           button.title = `Signed in as ${user.name}`;
@@ -550,9 +508,11 @@
             }
           });
         });
+        resolveStaff(user);
       })
       .catch((error) => {
         if (!(error instanceof T.OfflineError)) console.warn('[Store] Session check failed.', error);
+        resolveStaff(null);
       });
   }
 

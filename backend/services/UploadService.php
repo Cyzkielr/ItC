@@ -1,6 +1,6 @@
 <?php
 /*
- * Image uploads for Website Content and categories.
+ * Image uploads for Website Content, categories and products.
  *  - Only JPEG, PNG and WebP, checked by reading the file itself (not the name).
  *  - Max 2 MB, 16-6000 px per side.
  *  - Saved under a random name in public/assets/images/uploads/, which has an
@@ -11,9 +11,9 @@ declare(strict_types=1);
 
 final class UploadService
 {
-    public const PURPOSES = ['logo', 'hero', 'category', 'store', 'visit'];
+    public const PURPOSES = ['logo', 'hero', 'category', 'store', 'visit', 'product'];
     private const TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
-    private const PATH_PATTERN = '#^assets/images/uploads/(logo|hero|category|store|visit)-[a-f0-9]{16}\.(jpg|png|webp)$#';
+    private const PATH_PATTERN = '#^assets/images/uploads/(logo|hero|category|store|visit|product)-[a-f0-9]{16}\.(jpg|png|webp)$#';
 
     /** Validates one $_FILES entry and stores it. Returns the public path. */
     public static function store(?array $file, string $purpose): string

@@ -28,14 +28,14 @@
     <main class="wrap workspace" id="main" data-admin-page="users">
       <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html"><i data-icon="package"></i>Products</a
+        <a data-admin-only href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a data-admin-only href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="sales-payments.html"><i data-icon="receipt"></i>Sales &amp; Payments</a
-        ><a href="users.html" class="active" aria-current="page"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><a data-admin-only href="users.html" class="active" aria-current="page"><i data-icon="users"></i>Users</a
+        ><a data-admin-only href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a data-admin-only href="content.html"><i data-icon="layout-grid"></i>Website Content</a
         ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
@@ -45,7 +45,7 @@
           <div>
             <span class="eyebrow">Admin workspace</span>
             <h1>User Management</h1>
-            <p>Manage staff and customer access.</p>
+            <p>Create staff accounts, switch accounts on or off, and look up registered customers.</p>
           </div>
         </div>
         <div class="workspace-actions">
@@ -67,7 +67,7 @@
       </section>
     </main>
     <dialog class="sheet" id="user-dialog" aria-labelledby="user-dialog-title">
-      <form data-admin-form="user" novalidate>
+      <form id="user-form" novalidate>
         <div class="dialog-head">
           <h2 id="user-dialog-title">Add staff user</h2>
           <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
@@ -85,6 +85,11 @@
               <label for="user-role">Role</label>
               <select class="field" id="user-role"><option value="">Choose a role</option><option value="cashier">Cashier</option><option value="admin">Admin</option></select>
             </div>
+            <div class="field-wrap">
+              <label for="user-password">Temporary password</label>
+              <input class="field" id="user-password" type="text" minlength="8" maxlength="200" autocomplete="new-password" aria-describedby="user-password-help" />
+              <p class="field-help" id="user-password-help">At least 8 characters. Give it to the person directly; they can change it later.</p>
+            </div>
           <div class="form-status" role="alert" hidden></div>
           <div class="dialog-actions">
             <button class="btn-light" type="button" data-close-dialog>Cancel</button
@@ -92,6 +97,44 @@
           </div>
         </div>
       </form>
+    </dialog>
+    <dialog class="sheet" id="password-dialog" aria-labelledby="password-title">
+      <form id="password-form" novalidate>
+        <div class="dialog-head">
+          <h2 id="password-title">Set a new password</h2>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+        </div>
+        <div class="dialog-body">
+          <p id="password-user"></p>
+          <div class="field-wrap">
+            <label for="password-value">New password</label>
+            <input class="field" id="password-value" type="text" minlength="8" maxlength="200" autocomplete="new-password" />
+          </div>
+          <div class="form-status" role="alert" hidden></div>
+          <div class="dialog-actions">
+            <button class="btn-light" type="button" data-close-dialog>Cancel</button
+            ><button class="btn" type="submit">Save password</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="sheet sheet-wide" id="customer-dialog" aria-labelledby="customer-title">
+      <div class="dialog-head">
+        <h2 id="customer-title">Customer</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body" id="customer-body"></div>
+    </dialog>
+    <dialog class="sheet" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="dialog-head">
+        <h2 id="confirm-title">Are you sure?</h2>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="Cancel"><i data-icon="x"></i></button>
+      </div>
+      <div class="dialog-body"><p id="confirm-message"></p></div>
+      <div class="dialog-actions dialog-actions-split">
+        <button class="btn-light" type="button" data-close-dialog>Cancel</button
+        ><button class="btn btn-danger" type="button" data-confirm-yes>Confirm</button>
+      </div>
     </dialog>
     <script src="../assets/js/data.js"></script>
     <script src="../assets/js/icons.js"></script>

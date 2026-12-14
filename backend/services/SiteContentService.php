@@ -275,6 +275,10 @@ final class SiteContentService
         foreach (db()->query('SELECT image_path FROM categories WHERE image_path IS NOT NULL') as $row) {
             $paths[] = $row['image_path'];
         }
+        // Product photos (archived products keep theirs, so restoring one keeps its photo).
+        foreach (db()->query('SELECT image_path FROM products WHERE image_path IS NOT NULL') as $row) {
+            $paths[] = $row['image_path'];
+        }
         UploadService::cleanup(array_values(array_filter($paths)));
     }
 

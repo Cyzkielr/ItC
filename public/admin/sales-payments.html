@@ -25,17 +25,17 @@
         </nav>
       </div>
     </header>
-    <main class="wrap workspace" id="main" data-admin-page="salesPayments">
+    <main class="wrap workspace" id="main" data-admin-page="salesPayments" data-roles="admin,cashier">
       <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html"><i data-icon="package"></i>Products</a
+        <a data-admin-only href="index.html"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a data-admin-only href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="sales-payments.html" class="active" aria-current="page"><i data-icon="receipt"></i>Sales &amp; Payments</a
-        ><a href="users.html"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><a data-admin-only href="users.html"><i data-icon="users"></i>Users</a
+        ><a data-admin-only href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a data-admin-only href="content.html"><i data-icon="layout-grid"></i>Website Content</a
         ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
@@ -55,7 +55,7 @@
           </div>
           <div class="metric">
             <div class="metric-top">Pending payments <span class="metric-icon"><i data-icon="clock"></i></span></div>
-            <strong id="metric-pending">—</strong><small>GCash awaiting review</small>
+            <strong id="metric-pending">—</strong><small>GCash waiting for a staff check</small>
           </div>
           <div class="metric">
             <div class="metric-top">Verified payments <span class="metric-icon"><i data-icon="circle-check"></i></span></div>
@@ -66,10 +66,9 @@
             <strong id="metric-rejected">—</strong><small>Not found or wrong amount</small>
           </div>
         </div>
-        <p class="connection-note" id="sales-connection" role="note">
+        <p class="connection-note" id="sales-connection" role="note" hidden>
           <i data-icon="info"></i>
-          <span>Not connected yet: transactions and payments will appear here once the store's sales and payment
-            services are connected. No records or totals are made up in the meantime.</span>
+          <span>The store server cannot be reached, so no records are shown. Nothing is made up in the meantime.</span>
         </p>
         <div class="workspace-actions sales-filters">
           <div class="toolbar-field">
@@ -93,7 +92,7 @@
             <label for="filter-status">Payment status</label>
             <select class="field" id="filter-status" data-table-filter="status">
               <option value="all">All statuses</option><option value="pending">Awaiting verification</option
-              ><option value="verified">Paid</option><option value="rejected">Rejected</option><option value="unpaid">Unpaid</option>
+              ><option value="verified">Paid</option><option value="rejected">Rejected</option><option value="unpaid">Unpaid (cash not collected)</option><option value="void">Not needed (cancelled)</option>
             </select>
           </div>
           <div class="toolbar-field">
@@ -102,7 +101,7 @@
           </div>
         </div>
         <div class="data-panel">
-          <div class="panel-head"><h2>Transactions and their payments</h2></div>
+          <div class="panel-head"><h2>Transactions and their payments</h2><button class="btn-light" type="button" data-reload><i data-icon="refresh-cw"></i> Refresh</button></div>
           <table class="data-table" id="sales-table"><caption class="sr-only">Transactions with their payment status</caption></table>
         </div>
       </section>
@@ -120,15 +119,19 @@
     </dialog>
     <dialog class="sheet" id="review-dialog" aria-labelledby="review-title">
       <div class="dialog-head">
-        <h2 id="review-title">Review GCash payment</h2>
+        <h2 id="review-title">Review payment</h2>
         <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="dialog-body">
         <div id="review-summary"></div>
+        <div class="field-wrap" id="review-reference-wrap" hidden>
+          <label for="review-reference">GCash reference number (from the store's GCash history)</label>
+          <input class="field" id="review-reference" maxlength="40" autocomplete="off" inputmode="numeric" />
+        </div>
         <p><strong>Before verifying:</strong></p>
         <ul class="checklist">
           <li>Check the store's own GCash account history, not a screenshot from the customer.</li>
-          <li>Confirm a received payment matches this reference number and the exact amount.</li>
+          <li>Confirm a received payment matches the reference number and the exact amount.</li>
           <li>A reference number or a screenshot alone is not proof of payment.</li>
           <li>Never ask a customer for their MPIN, OTP, or password.</li>
           <li>Payment status is separate from the order's pickup status.</li>

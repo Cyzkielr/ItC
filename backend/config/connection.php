@@ -29,8 +29,18 @@ function db(): PDO
         error_log('[janet-store] Database connection failed: ' . $error->getMessage());
         Http::error(503, 'DATABASE_UNAVAILABLE', 'The store database is not available right now.');
     }
+    if ($isMysql) {
+        // Store time for CURRENT_TIMESTAMP defaults and TIMESTAMP columns.
+        $pdo->exec("SET time_zone = '" . app_config()['db_utc_offset'] . "'");
+        // Every stock/payment decision uses a locking read (SELECT ... FOR UPDATE), which always sees
+        // the latest committed rows. READ COMMITTED avoids InnoDB gap locks, so concurrent orders
+        // deadlock far less often (Db::transaction() still retries a deadlock).
+        $pdo->exec('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    }
     if (str_starts_with($config['dsn'], 'sqlite:')) {
+        // Local test stand-in only: enforce foreign keys and wait for the write lock.
         $pdo->exec('PRAGMA foreign_keys = ON');
+        $pdo->exec('PRAGMA busy_timeout = 10000');
     }
     return $pdo;
 }

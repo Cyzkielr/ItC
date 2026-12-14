@@ -6,7 +6,47 @@
 
 `database/` holds the schema, seed, migrations, and tests. `docs/` holds the documentation.
 
-Pages also open without PHP (for example in SPCK Preview). In that mode they use the bundled defaults and catalogue. Nothing pretends to be saved.
+Pages also open without PHP (for example in SPCK Preview). In that mode the public pages show the bundled defaults and catalogue; ordering, accounts, the POS and every staff page say the server is needed. Nothing pretends to be saved.
+
+`tests/` holds the API test runner (real HTTP requests against a disposable database). `storage/` (created automatically, outside `public/`) holds the file-based rate-limit counters.
+
+## Backend modules (modular monolith)
+
+One PHP application, split by business area. Each `backend/api/<area>/*.php` handler only checks the method, role and CSRF token, then calls a service; services hold every rule.
+
+| Area | Service | Handlers |
+|---|---|---|
+| Auth & sessions | `middleware/Auth.php` (sign-in, registration, roles, CSRF, idle timeout, throttling) | `api/auth/session.php` |
+| Customers | `services/CustomerService.php` | `api/account/account.php`, `api/users/admin.php` |
+| Staff accounts | `services/UserService.php` | `api/users/admin.php` |
+| Products & categories | `services/ProductService.php`, `services/CatalogService.php`, `services/UploadService.php` | `api/products/*`, `api/categories/admin.php`, `api/content/upload.php` |
+| Inventory | `services/InventoryService.php` | `api/inventory/admin.php` |
+| Online orders | `services/OrderService.php` | `api/orders/public.php`, `api/orders/admin.php` |
+| Payments | `services/PaymentService.php` | `api/payments/admin.php`, `api/orders/admin.php` (`collect`) |
+| POS | `services/PosService.php` | `api/pos/sale.php` |
+| Sales records & receipts | `services/SalesService.php` | `api/payments/admin.php` |
+| Reports & dashboard | `services/ReportService.php` | `api/reports/admin.php`, `api/dashboard/admin.php` |
+| Website content | `services/SiteContentService.php` | `api/content/*` |
+
+Shared utilities (`backend/utilities/`): `Http` (JSON responses), `AppError` (business/validation errors → JSON with the right status), `Db` (transactions, `FOR UPDATE`, deadlock retry), `Input` (server-side validation), `Money` (centavo integers), `References` (ORD-/TXN-/JS- codes), `RateLimit` (file-based counters).
+
+### How a write is protected
+
+1. `Auth::requireRole/requireStaff/requireAdmin` (role re-read from the database), then `Auth::requireCsrf()`.
+2. `Input::*` validates every field; prices, totals, stock and roles from the browser are ignored.
+3. `Db::transaction()` runs the work in one transaction. Rows that a decision depends on are read **and locked** with `SELECT … FOR UPDATE`, always in the same order: **orders → transactions → payments → inventory (ascending product id)**. MySQL sessions use READ COMMITTED (locking reads always see the latest committed rows; fewer gap locks). A deadlock or lock-wait timeout is retried up to 3 times.
+4. Every stock change writes a `stock_movements` row in the same transaction; every order status change writes `order_status_history`.
+5. Any exception rolls everything back; `AppError` becomes a clear JSON error, anything else a generic 500 (details only in the PHP log).
+
+### Order and payment rules (approved)
+
+- Pickup only. Online order → `pending`, stock **reserved** (not deducted), one online transaction with item snapshots, one pending payment (cash or GCash).
+- Staff: pending → confirmed → ready (or pending → ready). Completion needs a verified payment and deducts on-hand and reserved stock together.
+- Cancel: pending/confirmed/ready and **unpaid** only (no refunds); releases reservations exactly once. A cancelled order cannot be paid.
+- Payments: Cash or GCash; amount = total (no partial payments); one verified payment per transaction; staff (cashier or admin) record cash and verify GCash by hand, entering the GCash reference (unique). Online GCash is paid at the counter during pickup.
+- POS: no order; checks available stock (on hand − reserved), deducts on hand at once; cash is verified by the cashier; GCash is verified at once only if the cashier confirms they checked it, otherwise pending.
+- Reports count POS sales and completed online orders (on the pickup time).
+- Reservations do not expire automatically.
 
 ## Request flow
 
@@ -18,14 +58,7 @@ browser page ──fetch──> public/api/content.php ──require──> back
                                                              └─ config/connection.php (PDO, prepared statements)
 ```
 
-| Public endpoint | Who | What |
-|---|---|---|
-| `api/auth.php` | everyone | `GET` session + CSRF token; `POST {action: login \| logout}` |
-| `api/content.php` | everyone | Published website content. `?version=draft` = admin-only preview |
-| `api/catalog.php` | everyone | Visible categories and active products with availability from inventory |
-| `api/admin/content.php` | admin | `GET` editor state; `POST {action: save \| publish \| discard}` |
-| `api/admin/upload.php` | admin | Multipart image upload (`purpose`, `image`) |
-| `api/admin/categories.php` | admin | `GET` all categories; `POST` update one category |
+Every endpoint is listed in `docs/api.md`.
 
 Every response is JSON: `{"ok": true, ...}` or `{"ok": false, "error": {"code", "message", "fields"?}}` with a matching HTTP status (400, 401, 403, 404, 405, 409, 413, 415, 422, 429, 500, 503).
 
@@ -59,31 +92,35 @@ Every page loads its scripts in this order:
 | `assets/js/icons.js` | Local inline-SVG icon set (`icon('name')`, `<i data-icon="name">`). Works offline. |
 | `assets/js/core.js` | Shared foundation (`window.StoreApp`): escaping, money/date formatting, safe localStorage, toast, validation, dialogs, mobile menu, `StoreApp.request` (JSON + CSRF), `StoreApp.auth`, the data layer `StoreApp.api`, and the staff page check. |
 | `assets/js/site.js` | Fills every `data-site-*` element from the website content (name, logo, hero, highlights, footer, navigation, appearance). Shows the preview banner. |
-| `assets/js/app.js` | Public pages: home, catalogue filters, cart, checkout, order status, sign-in. |
-| `assets/js/pos.js` | Point of sale (`pos.html`). |
-| `assets/js/admin.js` | Admin record pages. |
+| `assets/js/app.js` | Public pages: home, catalogue filters, cart, checkout, order status, sign-in, account (register, profile, orders). |
+| `assets/js/pos.js` | Point of sale (`pos.html`): records sales on the server, prints receipts. |
+| `assets/js/admin.js` | Staff pages: overview, products, inventory, orders, sales & payments, users, reports. |
 | `assets/js/content-editor.js` | Admin → Website Content. |
 | `assets/js/pwa.js` | Registers the service worker. |
 
 ### Data layer (`StoreApp.api`)
 
-Pages call `StoreApp.api` methods, which return Promises. `getSiteContent` and `getCatalog` call the PHP API first. They fall back to the bundled data **only** when the server is not reachable (no JSON response). A real API error (401, 422, 500 …) is never hidden behind fallback data.
+Pages call `StoreApp.api` methods, which return Promises. `getSiteContent` and `getCatalog` call the PHP API first and fall back to the bundled data **only** when the server is not reachable (no JSON response). A real API error (401, 422, 500 …) is never hidden behind fallback data.
 
-`getSalesRecords()` returns `{ transactions, payments, connected }` for Admin → Sales & Payments. The two lists stay separate (the database keeps separate `transactions` and `payments` tables, and a sale may have several payment attempts); `buildSalesRows()` in admin.js only pairs them for display, by `transactionReference` (or `orderReference`). `connected` is `false` until the sales/payment endpoints exist, and the page then shows "—" rather than zero totals. `admin/transactions.html` and `admin/payments.html` are redirect pages to `admin/sales-payments.html`.
+Everything else needs the server: `placeOrder`, `lookupOrder`, `cancelOrder`, `register`, `getAccount`, … and the staff calls under `StoreApp.api.admin.*` (one per endpoint in `docs/api.md`). Without a server they reject with `OfflineError`, and the page says the action was **not** saved. `T.request()` keeps the CSRF token from each response and sends it with every POST.
 
-Write actions that have no API yet (products, stock, orders, payments, users) call `StoreApp.api.notConnected(action)`, which shows a clear "nothing was saved" message.
+Dates from the server are store time; `StoreApp.formatDate()` shows them in Asia/Manila whatever the device's time zone.
+
+`admin/transactions.html` and `admin/payments.html` are redirect pages to `admin/sales-payments.html`.
 
 ### Catalogue data and product photos
 
-`data.js` holds the frontend catalogue: the store's 34 supplied products in 7 categories, with photos in `assets/images/products/<id>.webp` (square, at most 600 px, whole pack visible). Prices are demo values (`demoPrice: true`), which the pages label as "Demo price"; SKUs are empty. Product images carry `data-product-image`, and a capture-phase `error` listener in core.js swaps a missing photo for `placeholder.svg`. Product tiles use `object-fit: contain` on white, so photos of any shape are never cropped or stretched.
+`data.js` holds the frontend catalogue: the store's 34 supplied products in 7 categories, with photos in `assets/images/products/<id>.webp` (square, at most 600 px, whole pack visible). Prices are demo values (`demoPrice: true`), which the pages label as "Demo price"; SKUs are empty. With the server running, the same 34 products come from the database (seeded as JS-001 … JS-034, demo prices, 0 in stock); `demoPrice` is true while the SKU is in the `demo_price_skus` setting. Product images carry `data-product-image`, and a capture-phase `error` listener in core.js swaps a missing photo for `placeholder.svg`. Product tiles use `object-fit: contain` on white, so photos of any shape are never cropped or stretched.
 
 ### Product details
 
 `app.js` section "8b" builds one `<dialog id="product-detail">` on demand and fills it from the same product data as the cards. A click on a card, or on its name button (`[data-product-open]`), opens it; `[data-add]` keeps adding one directly. Adding goes through `setQuantity()`, the same cart path as everywhere else. The quantity limit is `product.available` when the catalogue sends it, otherwise the cart limit of 99, minus what is already in the cart. CSS turns the dialog into a bottom sheet at ≤ 640 px.
 
-### Prototype product changes (`StoreApp.prototypeProducts`, core.js)
+### Staff pages and roles
 
-Admin → Products can add, edit, and delete products **without a backend**. The changes are stored in localStorage (`store_prototype_products`) as differences on top of whichever catalogue loaded (bundled or server): `{ v, source, added[], changed{id: product}, removed[] }`. `loadCatalog()` applies them, so every page in that browser (catalogue, home, cart, POS, dashboard) sees the same list. Saved data is cleaned on read: lengths, price > 0, and image paths limited to `assets/images/…` or `data:image/(jpeg|png|webp)`. Nothing is sent to the server. **Backend phase:** replace `save()` and `remove()` with product API calls and remove the overlay.
+Each admin page declares who may open it: `<main data-admin-page="orders" data-roles="admin,cashier">` (default admin only). Cashiers see Orders, Sales & Payments, Inventory and the POS; sidebar links marked `data-admin-only` (Overview, Products, Users, Reports, Website Content) are hidden from them. This only shapes the screens: the server checks the role on every request. `admin.js` has one screen function per page, all built on `mountTable()` (responsive tables) and `StoreApp.api.admin.*`.
+
+The earlier browser-only product prototype (`StoreApp.prototypeProducts`) was removed: products are saved in the database, and any old local copy (`store_prototype_products`) is deleted from the browser on load.
 
 ### Responsive patterns
 

@@ -19,5 +19,11 @@ HTML, CSS, vanilla JavaScript, Fetch API, PHP 8+, PDO, MySQL/MariaDB.
 
 - No promotions or testimonials.
 
+## Approved decisions (2026-12-14)
+- Online GCash orders are paid at the counter during pickup; staff check the store's GCash account and record the reference number. Checkout shows no GCash number and asks for no reference.
+- Cashiers and admins may record cash and verify or reject GCash payments.
+- The database starts with the 34 website products at demo prices, placeholder codes JS-001 … JS-034, and 0 stock.
+- Development is tested on a SQLite stand-in; the MariaDB run (`database/tests/run_tests.sh`) is done by the developer in Termux.
+
 ## Status
-Implemented: the frontend, staff sign-in, the public content and catalogue APIs, and Admin → Website Content. Not yet implemented: the order, POS sale, inventory, payment verification, user, and report APIs. The SQL has not yet been run on MySQL/MariaDB.
+Implemented and tested on a SQLite stand-in (`docs/testing.md`): public website, customer accounts, pickup ordering with reservations, order tracking and cancellation, POS with receipts, Cash/GCash payment recording and verification, inventory with full history, products and categories with image uploads, staff accounts, sales/inventory/transaction reports, the admin dashboard, and Website Content. **Not yet run on MySQL/MariaDB.**

@@ -28,14 +28,14 @@
     <main class="wrap workspace" id="main" data-admin-page="dashboard">
       <nav class="sidebar" aria-label="Admin sections">
         <div class="side-label">Workspace</div>
-        <a href="index.html" class="active" aria-current="page"><i data-icon="layout-dashboard"></i>Overview</a
-        ><a href="products.html"><i data-icon="package"></i>Products</a
+        <a data-admin-only href="index.html" class="active" aria-current="page"><i data-icon="layout-dashboard"></i>Overview</a
+        ><a data-admin-only href="products.html"><i data-icon="package"></i>Products</a
         ><a href="inventory.html"><i data-icon="boxes"></i>Inventory</a
         ><a href="orders.html"><i data-icon="clipboard-list"></i>Orders</a
         ><a href="sales-payments.html"><i data-icon="receipt"></i>Sales &amp; Payments</a
-        ><a href="users.html"><i data-icon="users"></i>Users</a
-        ><a href="reports.html"><i data-icon="chart-column"></i>Reports</a
-        ><a href="content.html"><i data-icon="layout-grid"></i>Website Content</a
+        ><a data-admin-only href="users.html"><i data-icon="users"></i>Users</a
+        ><a data-admin-only href="reports.html"><i data-icon="chart-column"></i>Reports</a
+        ><a data-admin-only href="content.html"><i data-icon="layout-grid"></i>Website Content</a
         ><div class="side-label">Quick access</div>
         <a href="../pos.html"><i data-icon="plus"></i>Point of Sale</a
         ><a href="../index.html"><i data-icon="arrow-up-right"></i>Public website</a>
@@ -44,41 +44,50 @@
         <div class="workspace-title">
           <div>
             <span class="eyebrow">Overview</span>
-            <h1>Good day, Admin.</h1>
-            <p>Here's what's happening in your store today.</p>
+            <h1>Good day, <span data-staff-name>Admin</span>.</h1>
+            <p>Here's what's happening in your store today. <span id="dashboard-date"></span></p>
           </div>
         </div>
         <div class="metric-grid">
           <div class="metric">
             <div class="metric-top">Today's sales <span class="metric-icon"><i data-icon="banknote"></i></span></div>
-            <strong id="metric-sales">—</strong><small>Recorded sales</small>
+            <strong id="metric-sales">—</strong><small id="metric-sales-note">&nbsp;</small>
           </div>
           <div class="metric">
-            <div class="metric-top">Pickup orders <span class="metric-icon"><i data-icon="clipboard-list"></i></span></div>
+            <div class="metric-top">Open pickup orders <span class="metric-icon"><i data-icon="clipboard-list"></i></span></div>
             <strong id="metric-orders">—</strong><small id="metric-orders-note">&nbsp;</small>
           </div>
           <div class="metric">
-            <div class="metric-top">Products <span class="metric-icon"><i data-icon="package"></i></span></div>
-            <strong id="metric-products">—</strong><small id="metric-products-note">&nbsp;</small>
+            <div class="metric-top">GCash to verify <span class="metric-icon"><i data-icon="wallet"></i></span></div>
+            <strong id="metric-gcash">—</strong><small><a href="sales-payments.html?status=pending">Review payments →</a></small>
           </div>
           <div class="metric">
             <div class="metric-top">Low stock <span class="metric-icon"><i data-icon="triangle-alert"></i></span></div>
-            <strong id="metric-low-stock">—</strong><small style="color: var(--orange-deep)">Needs attention</small>
+            <strong id="metric-low-stock">—</strong><small id="metric-low-stock-note">&nbsp;</small>
           </div>
         </div>
         <div class="data-panel">
           <div class="panel-head"><h2>Recent orders</h2><a href="orders.html">View all →</a></div>
           <table class="data-table" id="recent-orders"><caption class="sr-only">Recent pickup orders</caption></table>
         </div>
+        <div class="dashboard-split">
+          <div class="data-panel">
+            <div class="panel-head"><h2>Last 7 days</h2><a href="reports.html">Reports →</a></div>
+            <table class="data-table" id="week-sales"><caption class="sr-only">Sales in the last 7 days</caption></table>
+          </div>
+          <div class="data-panel">
+            <div class="panel-head"><h2>Low stock</h2><a href="inventory.html?low=1">Inventory →</a></div>
+            <table class="data-table" id="low-stock"><caption class="sr-only">Products with low stock</caption></table>
+          </div>
+        </div>
         <div class="data-panel">
           <h2>Store activity</h2>
           <div class="workspace-actions">
             <a class="btn" href="../pos.html"><i data-icon="plus"></i> New POS sale</a
-            ><a class="btn-light" href="inventory.html">Review low stock</a
+            ><a class="btn-light" href="inventory.html">Record stock</a
             ><a class="btn-light" href="sales-payments.html?status=pending">Verify payments</a>
           </div>
         </div>
-
       </section>
     </main>
     <script src="../assets/js/data.js"></script>

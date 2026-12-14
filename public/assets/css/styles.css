@@ -3586,3 +3586,277 @@ dialog.product-detail.is-closing::backdrop {
   font-weight: 700;
   color: var(--muted);
 }
+
+/* ============================================================
+   Backend phase (2026-12-14): live orders, POS, accounts, reports
+   ============================================================ */
+
+.status.muted {
+  background: #25252b12;
+  color: #55534c;
+}
+.stock.low {
+  color: #856000;
+}
+
+/* Header "My account" link sits with the other links (and in the phone menu). */
+.navlinks [data-nav-fixed] {
+  white-space: nowrap;
+}
+
+/* Checkout and sign-in */
+.form-grid-wide {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+textarea.field {
+  width: 100%;
+  resize: vertical;
+  min-height: 64px;
+  font: inherit;
+}
+.login-alt {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 14px;
+}
+
+/* Order status page */
+.order-steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  counter-reset: step;
+}
+.order-steps li {
+  counter-increment: step;
+  border-top: 4px solid var(--beige);
+  padding-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.order-steps li::before {
+  content: counter(step) '. ';
+}
+.order-steps li.done {
+  border-color: var(--teal);
+  color: var(--charcoal);
+}
+.order-steps li.current {
+  border-color: var(--deep);
+  color: var(--deep);
+  font-weight: 800;
+}
+.order-status-text {
+  margin: 0 0 16px;
+  font-weight: 600;
+}
+[data-cancel-order] {
+  margin-top: 16px;
+}
+
+/* Account page */
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 18px;
+}
+.account-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.account-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--beige);
+}
+.account-order small {
+  display: block;
+  margin-top: 2px;
+}
+.account-order-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+@media (max-width: 760px) {
+  .account-grid {
+    grid-template-columns: 1fr;
+  }
+  .account-order {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .account-order-status {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* POS payment fields */
+.pos-pay {
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+.pos-pay > label:first-child {
+  display: block;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.pos-pay .optional {
+  color: #f3f0d899;
+  font-weight: 600;
+}
+.pos-change {
+  margin: 0;
+  min-height: 1.4em;
+  font-weight: 800;
+  color: var(--gold);
+}
+.pos-change.is-short {
+  color: #ff9b85;
+}
+.check-dark {
+  color: var(--cream);
+  font-size: 12.5px;
+  min-height: 40px;
+}
+.pos-help {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #f3f0d8b3;
+}
+.receipt .form-status {
+  margin: 6px 0 10px;
+}
+.pos-item .stock {
+  margin-top: 2px;
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.receipt-store {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+/* Admin: wider dialogs, two-column panels, history lists */
+dialog.sheet.sheet-wide {
+  width: min(720px, calc(100% - 28px));
+}
+.dashboard-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+.dashboard-split > .data-panel {
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .dashboard-split {
+    grid-template-columns: 1fr;
+  }
+}
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.history-list li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--beige);
+  font-size: 13.5px;
+}
+.order-actions {
+  border-top: 1px solid var(--beige);
+  padding-top: 14px;
+}
+.order-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.order-action-row .btn,
+.order-action-row .btn-light {
+  min-height: 44px;
+}
+.order-note {
+  background: #f4b51b1f;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.product-cell.is-archived img {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.qty-up {
+  color: var(--deep);
+}
+.qty-down {
+  color: var(--orange-deep);
+}
+.report-controls,
+.movement-filters {
+  align-items: flex-end;
+}
+
+/* Printing a POS receipt: only the receipt, in plain black on white. */
+@media print {
+  body.pos-page > *:not(#receipt-dialog) {
+    display: none !important;
+  }
+  body.pos-page #receipt-dialog {
+    position: static;
+    display: block;
+    border: 0;
+    box-shadow: none;
+    width: 100%;
+    max-height: none;
+    background: #fff;
+    color: #000;
+  }
+  body.pos-page #receipt-dialog::backdrop {
+    display: none;
+  }
+  body.pos-page #receipt-dialog .dialog-head,
+  body.pos-page #receipt-dialog .dialog-actions,
+  body.pos-page #receipt-dialog .form-status {
+    display: none !important;
+  }
+}
+/* Narrow phones: the four steps as a 2 × 2 grid, so no word is broken. */
+@media (max-width: 400px) {
+  .order-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+  }
+}
+
+/* Long product names in filter lists must not widen the panel. */
+.toolbar-field {
+  min-width: 0;
+  max-width: 100%;
+}
+.toolbar-field select.field {
+  max-width: min(100%, 300px);
+  text-overflow: ellipsis;
+}
+/* Very large amounts (e.g. stock value) wrap instead of overflowing the box. */
+.metric strong {
+  overflow-wrap: anywhere;
+}

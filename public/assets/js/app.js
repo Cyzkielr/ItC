@@ -9,11 +9,12 @@
  *   4. Products page
  *   5. Cart page
  *   6. Checkout page
- *   7. Order status page
- *   8. Login page
+ *   7. Order status page (lookup by reference + mobile number, cancel)
+ *   8. Sign-in page; 8b. Product details; 8c. Account page (register, profile, orders)
  *   9. Start-up
  *
- * Online orders are not sent to the store's system yet; the order pages say so.
+ * Orders are placed on the store server, which re-checks prices and stock.
+ * Without the server, nothing is placed: the pages say so instead.
  */
 (function () {
   'use strict';
@@ -75,6 +76,10 @@
     );
   }
 
+  // Most of one product a cart may hold: the cart limit, or fewer when stock is known.
+  const maxFor = (product) =>
+    product && Number.isFinite(product.available) ? Math.min(MAX_QTY, Math.max(0, product.available)) : MAX_QTY;
+
   // Changes one product's quantity. Returns false when the change is not allowed.
   function setQuantity(productId, qty) {
     const cart = getCart();
@@ -106,8 +111,13 @@
       ? `<button class="add-btn" type="button" data-add="${esc(product.id)}"
            aria-label="Add ${esc(product.name)} to cart">${icon('plus')} Add</button>`
       : `<button class="add-btn" type="button" disabled>Unavailable</button>`;
-    // Only "Out of stock" is shown: availability is not tracked yet, so "In stock" would be a claim.
-    const stock = product.inStock ? '' : '<span class="stock out">Out of stock</span>';
+    // Stock comes from the store's inventory: out of stock, or only a few left.
+    const left = Number.isFinite(product.available) ? product.available : null;
+    const stock = !product.inStock
+      ? '<span class="stock out">Out of stock</span>'
+      : left !== null && left <= 5
+        ? `<span class="stock low">Only ${left} left</span>`
+        : '';
     const demo = product.demoPrice ? '<small class="demo-price">Demo price</small>' : '';
 
     // The whole card opens the product details (the name is the keyboard/screen-reader button);
@@ -306,6 +316,15 @@
 
   /* ---------- 5. Cart page ---------- */
 
+  // A note under a cart line when the store cannot supply that many right now.
+  const stockWarning = (product, qty) =>
+    !product.inStock
+      ? '<div class="stock out">Out of stock: remove it to check out</div>'
+      : qty > maxFor(product)
+        ? `<div class="stock out">Only ${maxFor(product)} available: lower the quantity</div>`
+        : '';
+  const cartProblems = (lines) => lines.filter(({ product, qty }) => !product.inStock || qty > maxFor(product));
+
   async function renderCart() {
     const box = $('#cart-lines');
     if (!box) return;
@@ -321,8 +340,9 @@
 
     const checkoutLink = $('#checkout-link');
     const isEmpty = !lines.length;
-    checkoutLink?.classList.toggle('is-disabled', isEmpty);
-    checkoutLink?.setAttribute('aria-disabled', String(isEmpty));
+    const blocked = isEmpty || cartProblems(lines).length > 0;
+    checkoutLink?.classList.toggle('is-disabled', blocked);
+    checkoutLink?.setAttribute('aria-disabled', String(blocked));
     $('[data-clear-cart]')?.toggleAttribute('disabled', isEmpty);
 
     if (isEmpty) {
@@ -349,6 +369,7 @@
               <div>
                 <strong>${esc(product.name)}</strong>
                 <div class="unit">${esc(product.unit)} · ${money(product.price)} each</div>
+                ${stockWarning(product, qty)}
               </div>
             </div>
             <div class="qty" role="group" aria-label="Quantity of ${esc(product.name)}">
@@ -356,7 +377,7 @@
                 aria-label="Remove one ${esc(product.name)}">${icon('minus')}</button>
               <output aria-live="polite">${qty}</output>
               <button type="button" data-qty="${esc(product.id)}" data-delta="1"
-                aria-label="Add one ${esc(product.name)}" ${qty >= MAX_QTY ? 'disabled' : ''}>${icon('plus')}</button>
+                aria-label="Add one ${esc(product.name)}" ${qty >= maxFor(product) ? 'disabled' : ''}>${icon('plus')}</button>
               <button type="button" class="qty-remove" data-remove="${esc(product.id)}"
                 aria-label="Remove ${esc(product.name)} from cart">${icon('trash-2')}</button>
             </div>
@@ -373,17 +394,28 @@
 
   const PHONE_PATTERN = /^(09\d{9}|\+639\d{9})$/; // 09XXXXXXXXX or +639XXXXXXXXX
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const cleanPhone = (v) => v.replace(/[\s().-]/g, '');
+  const phoneRule = (v) =>
+    !v
+      ? 'Please enter your mobile number.'
+      : !PHONE_PATTERN.test(cleanPhone(v))
+        ? 'Use a PH mobile number, for example 0917 123 4567.'
+        : '';
 
   const summaryHTML = (lines) =>
     lines
       .map(
         ({ product, qty, lineTotal }) => `
           <li>
-            <span>${esc(product.name)} <span class="muted">× ${qty}</span></span>
+            <span>${esc(product.name)} <span class="muted">× ${qty}</span>${stockWarning(product, qty)}</span>
             <span>${money(lineTotal)}</span>
           </li>`
       )
       .join('');
+
+  // The last order placed on this device: reference + phone, so its status page can open it.
+  const isSavedOrder = (o) => o && typeof o.reference === 'string' && typeof o.phone === 'string';
+  const rememberOrder = (reference, phone) => T.storage.set(ORDER_KEY, { reference, phone });
 
   async function initCheckout() {
     const form = $('#checkout-form');
@@ -393,11 +425,12 @@
     const submit = $('#place-order');
     const options = $('#payment-options');
     const note = $('#payment-note');
+    const status = $('#checkout-status');
 
     let products;
     let methods;
     try {
-      [products, methods] = await Promise.all([T.api.getProducts(), T.api.getPaymentMethods()]);
+      [products, methods] = await Promise.all([T.api.refreshCatalog().then(() => T.api.getProducts()), T.api.getPaymentMethods()]);
     } catch (error) {
       console.error(error);
       summary.innerHTML = errorBlock('Your order could not be loaded. Please refresh the page.');
@@ -405,7 +438,22 @@
       return;
     }
 
-    // Order summary (recalculated from current product data, never from saved totals).
+    // Signed-in customers order with their saved name and number.
+    let customer = null;
+    try {
+      const { user } = await T.auth.session();
+      if (user && user.role === 'customer') customer = user;
+    } catch (error) {
+      /* no server: handled when placing the order */
+    }
+    if (customer) {
+      $('#guest-fields').hidden = true;
+      $('#account-note').hidden = false;
+      $('#account-note').innerHTML = `${icon('user')}<span>Ordering as <strong>${esc(customer.name)}</strong>
+        (${esc(customer.phone || '')}). <a class="text-link" href="account.html">Change details</a></span>`;
+    }
+
+    // Order summary (recalculated from current product data; the server recalculates again).
     const showSummary = () => {
       const lines = cartLines(products);
       const isEmpty = !lines.length;
@@ -418,7 +466,7 @@
       $('#checkout-total').textContent = money(cartTotal(lines));
       placeDemoNote($('#checkout-total').closest('.summary-total') || $('#checkout-total'),
         lines.map((l) => l.product), 'checkout-demo-note');
-      submit.disabled = isEmpty;
+      submit.disabled = isEmpty || cartProblems(lines).length > 0;
       return lines;
     };
     showSummary();
@@ -444,115 +492,209 @@
     options.addEventListener('change', showNote);
     showNote();
 
-    form.addEventListener('submit', (e) => {
+    const showStatus = (message) => {
+      status.innerHTML = `${icon('triangle-alert')}<span>${esc(message)}</span>`;
+      status.hidden = !message;
+    };
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      showStatus('');
       const lines = showSummary();
       if (!lines.length) {
         T.toast('Your cart is empty.', 'error');
         return;
       }
+      if (cartProblems(lines).length) {
+        showStatus('Some items are out of stock or more than the store has. Update your cart first.');
+        return;
+      }
+      const rules = { 'order-notes': (v) => (v.length > 300 ? 'Use 300 characters or fewer.' : '') };
+      if (!customer) {
+        rules['customer-name'] = (v) => (!v ? 'Please enter your full name.' : v.length < 2 ? 'Name is too short.' : '');
+        rules['customer-phone'] = phoneRule;
+      }
+      if (!T.validateForm(form, rules)) return;
 
-      const valid = T.validateForm(form, {
-        'customer-name': (v) =>
-          !v ? 'Please enter your full name.' : v.length < 2 ? 'Name is too short.' : '',
-        'customer-phone': (v) =>
-          !v
-            ? 'Please enter your mobile number.'
-            : !PHONE_PATTERN.test(v.replace(/[\s-]/g, ''))
-              ? 'Use a PH mobile number, for example 0917 123 4567.'
-              : '',
-        'customer-email': (v) => (v && !EMAIL_PATTERN.test(v) ? 'Please check the email address.' : ''),
-      });
-      if (!valid) return;
+      const phone = customer ? customer.phone : cleanPhone($('#customer-phone').value.trim());
+      const order = {
+        paymentMethod: form.elements['payment-method'].value,
+        items: lines.map(({ product, qty }) => ({ productId: Number(product.id), quantity: qty })),
+        notes: $('#order-notes').value.trim(),
+      };
+      if (!customer) {
+        order.name = $('#customer-name').value.trim();
+        order.phone = phone;
+      }
 
       submit.disabled = true;
       submit.textContent = 'Placing order…';
-
-      // Saved in this browser only, so the status page can show it. Not sent to the store's system.
-      const reference = 'WEB-' + Date.now().toString().slice(-8);
-      const method = form.elements['payment-method'].value;
-      T.storage.set(ORDER_KEY, {
-        reference,
-        createdAt: new Date().toISOString(),
-        name: $('#customer-name').value.trim(),
-        paymentMethod: method,
-        paymentStatus: method === 'gcash' ? 'pending' : 'unpaid',
-        items: lines.map(({ product, qty }) => ({
-          name: product.name,
-          unit: product.unit,
-          price: product.price,
-          demoPrice: product.demoPrice === true,
-          qty,
-        })),
-        total: cartTotal(lines),
-      });
-      saveCart({});
-      location.href = 'order-status.html?ref=' + encodeURIComponent(reference);
+      try {
+        const { order: placed } = await T.api.placeOrder(order);
+        rememberOrder(placed.reference, phone);
+        saveCart({});
+        location.href = 'order-status.html?ref=' + encodeURIComponent(placed.reference) + '&placed=1';
+        return;
+      } catch (error) {
+        if (error instanceof T.OfflineError) {
+          showStatus('Online ordering needs the store server, and it cannot be reached right now. Your order was NOT placed. Please try again later or visit the store.');
+        } else if (error instanceof T.ApiError && ['INSUFFICIENT_STOCK', 'PRODUCT_UNAVAILABLE'].includes(error.code)) {
+          products = await T.api.refreshCatalog().then(() => T.api.getProducts());
+          showSummary();
+          showStatus(`${error.message} ${Object.values(error.fields).join(' ')}`);
+        } else if (error instanceof T.ApiError && error.fields) {
+          const map = { name: 'customer-name', phone: 'customer-phone', notes: 'order-notes' };
+          Object.entries(error.fields).forEach(([key, message]) => {
+            const field = map[key] && $('#' + map[key]);
+            if (field) T.setFieldError(field, message);
+          });
+          showStatus(error.message);
+        } else {
+          showStatus(error.message);
+        }
+      } finally {
+        submit.disabled = false;
+        submit.textContent = 'Place order →';
+        showSummary();
+      }
     });
   }
 
   /* ---------- 7. Order status page ---------- */
 
-  const isOrderShape = (o) =>
-    o && typeof o.reference === 'string' && Array.isArray(o.items) && Number.isFinite(o.total);
+  const STATUS_STEPS = ['pending', 'confirmed', 'ready', 'completed'];
+  const statusText = {
+    pending: 'Received. The store will prepare it soon.',
+    confirmed: 'Confirmed. The store is preparing your items.',
+    ready: 'Ready for pickup. Bring your order reference to the counter.',
+    completed: 'Picked up. Thank you!',
+    cancelled: 'Cancelled. Reserved items were returned to the shelf.',
+  };
 
-  function initOrderStatus() {
-    const box = $('#order-details');
-    if (!box) return;
-
-    const wanted = (new URLSearchParams(location.search).get('ref') || '').trim().toUpperCase();
-    const lookup = $('#order-lookup');
-    if (lookup) $('#lookup-ref').value = wanted;
-
-    if (!wanted) {
-      box.innerHTML = `
-        <div class="state-panel">${icon('receipt')}
-          <div><strong>Enter your order reference.</strong>
-          <p>You can find it on the confirmation screen after checkout.</p></div></div>`;
-      return;
+  function paymentText(order) {
+    const method = order.paymentMethod === 'gcash' ? 'GCash' : 'Cash';
+    switch (order.paymentStatus) {
+      case 'verified':
+        return [`${method} — paid`, ''];
+      case 'unpaid':
+        return ['Cash on pickup — pay at the counter when you collect your order', 'warn'];
+      case 'pending':
+        return ['GCash — pay at the counter when you pick up; staff check it in the store\'s GCash account', 'warn'];
+      case 'rejected':
+        return [`${method} — not found by staff; please talk to the store`, 'danger'];
+      default:
+        return ['No payment needed (order cancelled)', 'muted'];
     }
+  }
 
-    const order = T.storage.get(ORDER_KEY, null, isOrderShape);
-    if (!order || order.reference !== wanted) {
-      box.innerHTML = `
-        <div class="state-panel state-error" role="alert">${icon('triangle-alert')}
-          <div><strong>We couldn't find ${esc(wanted)} in this browser.</strong>
-          <p>Order lookup is not connected to the store yet, so only the last order placed
-          on this device can be shown.</p></div></div>`;
-      return;
-    }
-
-    const paymentLabel =
-      order.paymentMethod === 'gcash'
-        ? 'GCash — awaiting staff verification'
-        : 'Cash on pickup — unpaid until you pay at the counter';
-
-    box.innerHTML = `
+  function orderHTML(order, placedNow) {
+    const [payLabel, payTone] = paymentText(order);
+    const stepIndex = STATUS_STEPS.indexOf(order.status);
+    const steps = order.status === 'cancelled'
+      ? ''
+      : `<ol class="order-steps" aria-label="Order progress">${STATUS_STEPS.map(
+          (step, i) => `<li class="${i < stepIndex ? 'done' : i === stepIndex ? 'current' : ''}"${
+            i === stepIndex ? ' aria-current="step"' : ''}>${esc(T.labels.orderStatus[step])}</li>`
+        ).join('')}</ol>`;
+    return `
+      ${placedNow ? `<p class="form-status info" role="status">${icon('circle-check')}<span>Order placed. Keep this reference: you need it at the counter.</span></p>` : ''}
       <p class="muted">Order reference</p>
       <h2 class="order-ref">${esc(order.reference)}</h2>
+      ${steps}
+      <p class="order-status-text">${esc(statusText[order.status] || '')}</p>
       <dl class="order-meta">
-        <div><dt>Name</dt><dd>${esc(order.name)}</dd></div>
+        <div><dt>Name</dt><dd>${esc(order.name || '—')}</dd></div>
+        <div><dt>Mobile</dt><dd>${esc(order.phone || '—')}</dd></div>
         <div><dt>Placed</dt><dd>${esc(T.formatDate(order.createdAt, true))}</dd></div>
-        <div><dt>Pickup status</dt><dd>${T.badge("Not yet sent to the store's system", 'warn')}</dd></div>
-        <div><dt>Payment</dt><dd>${T.badge(paymentLabel, 'warn')}</dd></div>
+        <div><dt>Pickup status</dt><dd>${T.badge(T.labels.orderStatus[order.status] || order.status, T.statusTone(order.status))}</dd></div>
+        <div><dt>Payment</dt><dd>${T.badge(payLabel, payTone)}</dd></div>
       </dl>
       <ul class="summary-list">
         ${order.items
           .map(
             (item) => `
-              <li><span>${esc(item.name)} <span class="muted">× ${Number(item.qty)}</span></span>
-              <span>${money(item.price * item.qty)}</span></li>`
+              <li><span>${esc(item.name)} <span class="muted">× ${Number(item.quantity)} · ${money(item.unitPrice)}</span></span>
+              <span>${money(item.lineTotal)}</span></li>`
           )
           .join('')}
       </ul>
       <div class="summary-total"><span>Total</span><strong>${money(order.total)}</strong></div>
-      ${demoPriceNote(order.items)}`;
+      ${order.notes ? `<p class="muted">Note: ${esc(order.notes)}</p>` : ''}
+      ${order.canCancel ? `<button class="btn-light btn-danger-light" type="button" data-cancel-order>Cancel this order</button>` : ''}`;
   }
 
-  /* ---------- 8. Login page ---------- */
+  function initOrderStatus() {
+    const box = $('#order-details');
+    if (!box) return;
 
-  // Only same-site staff pages may be opened after sign-in (no open redirects).
-  const safeNext = (value) => (/^(admin\/[a-z-]+\.html|pos\.html)$/.test(value || '') ? value : '');
+    const params = new URLSearchParams(location.search);
+    const wanted = (params.get('ref') || '').trim().toUpperCase();
+    const saved = T.storage.get(ORDER_KEY, null, isSavedOrder);
+    const lookup = $('#order-lookup');
+    $('#lookup-ref').value = wanted;
+    if (saved && saved.reference === wanted) $('#lookup-phone').value = saved.phone;
+    let current = null; // { reference, phone }
+
+    const show = async (reference, phone, placedNow = false) => {
+      box.innerHTML = '<p class="muted">Loading order…</p>';
+      try {
+        const { order } = await T.api.lookupOrder(reference, phone);
+        current = { reference: order.reference, phone };
+        box.innerHTML = orderHTML(order, placedNow);
+      } catch (error) {
+        current = null;
+        box.innerHTML = `
+          <div class="state-panel state-error" role="alert">${icon('triangle-alert')}
+            <div><strong>${error instanceof T.OfflineError ? 'The store server cannot be reached.' : esc(error.message)}</strong>
+            <p>${error instanceof T.OfflineError
+              ? 'Order tracking needs the store server. Please try again later.'
+              : 'Check the order reference and the mobile number used for the order.'}</p></div></div>`;
+      }
+    };
+
+    if (!wanted) {
+      box.innerHTML = `
+        <div class="state-panel">${icon('receipt')}
+          <div><strong>Enter your order reference and mobile number.</strong>
+          <p>You can find the reference on the confirmation screen after checkout${''}, or in <a class="text-link" href="account.html">your account</a>.</p></div></div>`;
+    } else {
+      // Signed-in customers can open their own orders without the phone number.
+      show(wanted, saved && saved.reference === wanted ? saved.phone : $('#lookup-phone').value, params.get('placed') === '1');
+    }
+
+    lookup.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const valid = T.validateForm(lookup, {
+        'lookup-ref': (v) => (!/^[A-Za-z]{2,5}-\d{6}-[A-Za-z0-9]{4,8}$/.test(v.replace(/\s/g, '')) ? 'Enter the reference, for example ORD-261214-7K3QX.' : ''),
+        'lookup-phone': (v) => (v ? phoneRule(v) : ''),
+      });
+      if (!valid) return;
+      const reference = $('#lookup-ref').value.replace(/\s/g, '').toUpperCase();
+      history.replaceState(null, '', 'order-status.html?ref=' + encodeURIComponent(reference));
+      show(reference, cleanPhone($('#lookup-phone').value.trim()));
+    });
+
+    box.addEventListener('click', async (e) => {
+      const button = e.target.closest('[data-cancel-order]');
+      if (!button || !current) return;
+      if (!window.confirm('Cancel this order? The reserved items go back on the shelf. This cannot be undone.')) return;
+      button.disabled = true;
+      try {
+        const { order } = await T.api.cancelOrder(current.reference, current.phone);
+        box.innerHTML = orderHTML(order, false);
+        T.toast('Order cancelled');
+      } catch (error) {
+        button.disabled = false;
+        T.toast(error instanceof T.OfflineError ? 'The store server cannot be reached. Please try again.' : error.message, 'error');
+      }
+    });
+  }
+
+  /* ---------- 8. Sign-in page (customers and staff) ---------- */
+
+  // Only same-site pages may be opened after sign-in (no open redirects).
+  const safeNext = (value) =>
+    /^(admin\/[a-z-]+\.html|pos\.html|account\.html|checkout\.html|order-status\.html)$/.test(value || '') ? value : '';
 
   function initLogin() {
     const form = $('#login-form');
@@ -560,6 +702,8 @@
     const message = $('#login-message');
     const submit = $('#login-submit');
     const next = safeNext(new URLSearchParams(location.search).get('next'));
+    const registerLink = $('#register-link');
+    if (registerLink && next) registerLink.href = 'account.html?next=' + encodeURIComponent(next);
 
     const showMessage = (text, tone = 'error') => {
       message.className = tone === 'info' ? 'form-status info' : 'form-status';
@@ -590,7 +734,9 @@
       submit.textContent = 'Signing in…';
       try {
         const { user } = await T.auth.login($('#login-email').value.trim(), $('#login-password').value);
-        const destination = next || (user.role === 'admin' ? 'admin/index.html' : user.role === 'cashier' ? 'pos.html' : 'index.html');
+        const home = { admin: 'admin/index.html', cashier: 'pos.html', customer: 'account.html' }[user.role] || 'index.html';
+        const staffPage = /^(admin\/|pos\.html)/.test(next);
+        const destination = next && (user.role !== 'customer' || !staffPage) ? next : home;
         location.href = T.assetUrl(destination);
         return;
       } catch (error) {
@@ -607,14 +753,142 @@
     });
   }
 
+  /* ---------- 8c. Account page (customer registration, profile and orders) ---------- */
+
+  async function initAccount() {
+    const root = $('#account-root');
+    if (!root) return;
+    const next = safeNext(new URLSearchParams(location.search).get('next'));
+
+    let user = null;
+    try {
+      ({ user } = await T.auth.session());
+    } catch (error) {
+      root.innerHTML = errorBlock('Accounts need the store server, and it cannot be reached right now.');
+      return;
+    }
+
+    if (!user) {
+      $('#account-signed-out').hidden = false;
+      const form = $('#register-form');
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const status = $('.form-status', form);
+        status.hidden = true;
+        const valid = T.validateForm(form, {
+          'reg-name': (v) => (v.length < 2 ? 'Please enter your full name.' : ''),
+          'reg-email': (v) => (!EMAIL_PATTERN.test(v) ? 'Please enter a valid email address.' : ''),
+          'reg-phone': phoneRule,
+          'reg-password': (v, field) => (field.value.length < 8 ? 'Use at least 8 characters.' : ''),
+        });
+        if (!valid) return;
+        const button = $('[type="submit"]', form);
+        button.disabled = true;
+        try {
+          await T.api.register({
+            name: $('#reg-name').value.trim(),
+            email: $('#reg-email').value.trim(),
+            phone: cleanPhone($('#reg-phone').value.trim()),
+            password: $('#reg-password').value,
+          });
+          location.href = next || 'account.html';
+        } catch (error) {
+          const map = { name: 'reg-name', email: 'reg-email', phone: 'reg-phone', password: 'reg-password' };
+          Object.entries(error.fields || {}).forEach(([key, msg]) => map[key] && T.setFieldError($('#' + map[key]), msg));
+          status.innerHTML = `${icon('triangle-alert')}<span>${esc(error.message)}</span>`;
+          status.hidden = false;
+          button.disabled = false;
+        }
+      });
+      return;
+    }
+
+    if (user.role !== 'customer') {
+      root.innerHTML = `<div class="panel state-panel">${icon('info')}<div><strong>You are signed in as staff (${esc(user.name)}).</strong>
+        <p><a class="text-link" href="${user.role === 'admin' ? 'admin/index.html' : 'pos.html'}">Go to the staff pages →</a></p></div></div>`;
+      return;
+    }
+
+    $('#account-signed-in').hidden = false;
+    const load = async () => {
+      const { profile, orders } = await T.api.getAccount();
+      $('#account-name').textContent = profile.name;
+      $('#profile-name').value = profile.name;
+      $('#profile-email').value = profile.email;
+      $('#profile-phone').value = profile.phone;
+      $('#account-orders').innerHTML = orders.length
+        ? orders
+            .map((o) => {
+              const [payLabel, payTone] = paymentText(o);
+              return `
+                <li class="account-order">
+                  <div>
+                    <a class="text-link" href="order-status.html?ref=${encodeURIComponent(o.reference)}"><strong>${esc(o.reference)}</strong></a>
+                    <small class="muted">${esc(T.formatDate(o.createdAt, true))} · ${o.items.reduce((n, i) => n + i.quantity, 0)} items</small>
+                  </div>
+                  <div class="account-order-status">${T.badge(T.labels.orderStatus[o.status], T.statusTone(o.status))} ${T.badge(payLabel.split(' — ')[0] + (o.paymentStatus === 'verified' ? ' · paid' : ''), payTone)}</div>
+                  <strong>${money(o.total)}</strong>
+                </li>`;
+            })
+            .join('')
+        : `<li class="state-panel">${icon('shopping-basket')}<div><strong>No orders yet.</strong>
+             <p><a class="text-link" href="products.html">Browse products →</a></p></div></li>`;
+    };
+    try {
+      await load();
+    } catch (error) {
+      root.innerHTML = errorBlock(error.message);
+      return;
+    }
+
+    $('#profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const status = $('.form-status', form);
+      status.hidden = true;
+      if (!T.validateForm(form, { 'profile-name': (v) => (v.length < 2 ? 'Please enter your full name.' : ''), 'profile-phone': phoneRule })) return;
+      try {
+        await T.api.updateProfile({ name: $('#profile-name').value.trim(), phone: cleanPhone($('#profile-phone').value.trim()) });
+        await load();
+        T.toast('Profile saved');
+      } catch (error) {
+        status.innerHTML = `${icon('triangle-alert')}<span>${esc(error.message)}</span>`;
+        status.hidden = false;
+      }
+    });
+    $('#password-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const status = $('.form-status', form);
+      status.hidden = true;
+      if (!T.validateForm(form, {
+        'current-password': (v, f) => (!f.value ? 'Enter your current password.' : ''),
+        'new-password': (v, f) => (f.value.length < 8 ? 'Use at least 8 characters.' : ''),
+      })) return;
+      try {
+        await T.api.changePassword($('#current-password').value, $('#new-password').value);
+        form.reset();
+        T.toast('Password changed');
+      } catch (error) {
+        if (error.fields?.currentPassword) T.setFieldError($('#current-password'), error.fields.currentPassword);
+        status.innerHTML = `${icon('triangle-alert')}<span>${esc(error.message)}</span>`;
+        status.hidden = false;
+      }
+    });
+    $('#account-signout').addEventListener('click', async () => {
+      await T.auth.logout().catch(() => {});
+      location.href = 'index.html';
+    });
+  }
+
   /* ---------- 8b. Product details (modal on desktop/tablet, bottom sheet on phones) ---------- */
 
   /*
    * Opened by clicking a product card (or its name button). Uses the same
-   * product data and the same cart as the rest of the site. Stock counts are not
-   * available to the website yet, so the quantity limit is the cart's limit of
-   * 99 per product (minus what is already in the cart); if the catalogue ever
-   * provides a number in product.available, that becomes the limit.
+   * product data and the same cart as the rest of the site. With the store server,
+   * product.available (units that can still be ordered) is the quantity limit;
+   * without it, the cart's limit of 99 per product applies (minus what is already
+   * in the cart).
    */
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let detail = null; // { dialog, product, opener }
@@ -846,8 +1120,10 @@
         return;
       }
       const current = getCart()[id] || 0;
-      if (current >= MAX_QTY) {
-        T.toast(`You can add up to ${MAX_QTY} of one product.`, 'error');
+      if (current >= maxFor(product)) {
+        T.toast(maxFor(product) < MAX_QTY
+          ? `Only ${product.available} of ${product.name} can be ordered right now.`
+          : `You can add up to ${MAX_QTY} of one product.`, 'error');
         return;
       }
       setQuantity(id, current + 1);
@@ -858,7 +1134,13 @@
     const qtyButton = e.target.closest('[data-qty]');
     if (qtyButton) {
       const id = qtyButton.dataset.qty;
-      setQuantity(id, (getCart()[id] || 0) + Number(qtyButton.dataset.delta));
+      const product = (await T.api.getProducts()).find((p) => p.id === id);
+      const next = (getCart()[id] || 0) + Number(qtyButton.dataset.delta);
+      if (Number(qtyButton.dataset.delta) > 0 && next > maxFor(product)) {
+        T.toast(`Only ${maxFor(product)} can be ordered right now.`, 'error');
+        return;
+      }
+      setQuantity(id, next);
       renderCart();
       return;
     }
@@ -898,5 +1180,6 @@
     initCheckout();
     initOrderStatus();
     initLogin();
+    initAccount();
   });
 })();

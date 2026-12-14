@@ -4,14 +4,26 @@
 
 1. **Home**: search box (opens Products with your search), the store highlights, category tiles, and featured products.
 2. **Products**: tap or click a product to see its details (photo, price, unit, availability) and add any quantity; the small **Add** button on a card adds one straight away. Search by name, filter by category, sort (A–Z, Z–A, price low–high, high–low), and clear filters. Filters stay in the address bar, so refresh and Back keep them. Items with no available stock show "Out of stock".
-3. **Cart**: each item shows its product photo; change quantities (1–99 per product), remove items, or clear the cart. The cart is saved in this browser.
-4. **Checkout**: name and a PH mobile number (09XXXXXXXXX), then Cash on Pickup or GCash. Pickup only, no delivery. The store never asks for a GCash MPIN, OTP, or password. Placing an order creates a `WEB-` reference on this device. Online orders are not sent to the store's system yet, and the page says so.
-5. **Order Status**: shows the last order placed on this device, with pickup status and payment status shown separately.
-6. **Visit Us**: store details, opening hours, storefront photos, and nearby landmarks, as entered in Website Content. Empty details are hidden. There are intentionally no maps.
+3. **Cart**: each item shows its product photo; change quantities (up to the stock the store has, at most 99 per product), remove items, or clear the cart. The cart is saved in this browser. If the store has fewer than you chose, the line says so and checkout waits until you lower it.
+4. **Checkout**: guests enter their name and a PH mobile number (09XXXXXXXXX); signed-in customers use their account details. Add a note if you like, choose **Cash on pickup** or **GCash at pickup**, and place the order. Your items are set aside for you (the store's stock is reserved), and you get a reference like `ORD-261214-7K3QX`. Pickup only, no delivery. You pay at the counter when you collect; for GCash, staff check the payment in the store's own GCash account. The store never asks for a GCash MPIN, OTP, or password.
+5. **Order Status**: enter the reference and the mobile number used for the order (your own orders open without the number when you are signed in). You see each step (Pending → Confirmed → Ready for pickup → Completed) and the payment status separately. While an order is not paid and not picked up, you can **Cancel this order**; the items go back on the shelf.
+6. **My account** (`account.html`): create an account (name, email, mobile number, password of at least 8 characters), see all your orders, change your name, mobile number, or password, and sign out. Ordering without an account still works.
+7. **Visit Us**: store details, opening hours, storefront photos, and nearby landmarks, as entered in Website Content. Empty details are hidden. There are intentionally no maps.
 
-## Signing in (staff)
+## Signing in
 
-Open **Staff Login** (`login.html`). Admins go to the admin overview; cashiers go to the POS. After 5 wrong passwords, wait one minute. Use **Sign out** in the top bar when you finish, especially on a shared phone.
+Everyone signs in on `login.html` (the footer's **Staff Login** link, or **My account → Sign in**). Admins go to the admin overview, cashiers to the POS, customers to their account. After 5 wrong passwords for one email, sign-in for that email is blocked for 15 minutes. You are signed out automatically after a while without activity (admins 4 hours, cashiers 12 hours, customers 7 days). Use **Sign out** when you finish, especially on a shared phone.
+
+**Who can do what**
+
+| | Customer | Cashier | Admin |
+|---|---|---|---|
+| Order, track and cancel own unpaid orders, account | ✓ | | |
+| POS sales, receipts | | ✓ | ✓ |
+| Orders: confirm, ready, take payment, hand over, cancel unpaid | | ✓ | ✓ |
+| Sales & Payments: verify or reject payments | | ✓ | ✓ |
+| Inventory: record stock and corrections, history | | ✓ | ✓ |
+| Low-stock levels, Products, Users, Reports, Overview, Website Content | | | ✓ |
 
 ## Admin guide: Website Content
 
@@ -57,36 +69,70 @@ The status bar always says whether there are unpublished changes. If you try to 
 | "The store server is not running" | Start PHP and the database, then reload. |
 | "Administrator access required" | You are signed in as a cashier. Sign in with an admin account. |
 
-## Admin guide: Products (prototype)
+## First steps after installing
 
-**Admin → Products** lists every product with its photo, SKU, category, unit, price, and availability. On a phone each product is a card; on a computer it is a table. Use the search box and the category list to find a product.
+1. Give the admin account a password (README step 2) and sign in.
+2. **Inventory → Record stock** for every product you have (stock starts at 0, so nothing can be ordered or sold until you do).
+3. **Products**: replace the demo prices with your real prices (the "demo" label disappears), and change the placeholder codes JS-001 … if you use your own.
+4. **Users → Add staff user** for each cashier. Give them their temporary password in person.
+5. **Website Content**: replace the temporary test address and hours.
 
-> **Prototype:** changes on this page are saved only in the browser you are using. They show up on this browser's store pages, POS, and dashboard, but they are **not** sent to the store's system, and other phones or computers will not see them.
+## Orders (cashiers and admins)
 
-- **Add a product:** press **Add product**. Fill in the fields marked with an asterisk (*): name, category, selling unit (for example "Per pack"), and price (for example 18 or 18.50, without ₱ or commas). The SKU (product code) is optional; when you enter one, no other product may use it. Choose In stock or Out of stock and, if you like, a photo (JPG, PNG, or WebP up to 5 MB). Press **Add product**.
-- **Edit a product:** press **Edit** on its card or row, change what you need, and press **Save changes**. **Cancel** (or the × or the Escape key) closes the form without changing anything.
-- **Delete a product:** press **Delete**, check the product's name in the confirmation, then press **Delete product**. Press **Cancel** to keep it. If the product is in this device's cart, it is removed from the cart too.
-- **Undo all product changes:** brings back the original catalogue in this browser, after a confirmation.
+**Admin → Orders** lists pickup orders, newest first. Filter by status (**Open** = not picked up yet) or date, search by reference, name or number, and press **Refresh** to see new orders. **Open** shows the items, the customer's note, payments and the history.
 
-Prices marked **demo** are placeholders, not the store's real prices. The label goes away when you enter a different price. On the public pages the same products show "Demo price".
+1. **Confirm order** when you start preparing it, **Mark ready for pickup** when it is packed (you can skip Confirm).
+2. When the customer arrives, press **Take payment…**:
+   - **Cash**: take the cash, then **Record payment**.
+   - **GCash**: open the store's own GCash account, find the payment for exactly the order total, type its **reference number**, then **Record payment**. A screenshot from the customer is not proof. Never ask for an MPIN, OTP, or password.
+   - Paid with the other method than they chose online? Just pick the method they actually used.
+   - Leave **The customer is taking the order now** ticked to finish the pickup in the same step (the stock is deducted then).
+3. **Hand over (picked up)** is available once the order is paid.
+4. **Cancel order** only works while the order is **not paid**; the reserved items go back on the shelf. A paid order cannot be cancelled in the system (there are no refunds); talk to the owner.
 
-If a message appears under a field, follow it (for example "Each product needs its own SKU") and press the button again.
+Reserved items never expire on their own: cancel orders that are never collected.
 
-## POS and other admin pages
+## Point of sale (cashiers and admins)
 
-- **POS** (`pos.html`): search and filter products, tap to add, use − / + for quantities, choose Cash or GCash, then preview the receipt. Sales are **not recorded yet**: the receipt says so, and no stock changes.
-- **Admin** (`admin/`): overview, products, inventory, orders, **Sales & Payments**, users, and reports. On phones and tablets, tap the **Sections** bar at the top to move between admin pages, and every list is shown as cards, so there is no sideways scrolling. Lists show records from the server when those features exist; until then they are empty. Forms other than Products check their fields, then report that nothing was saved.
+`pos.html`: search or filter, tap a product to add it (each shows how many are available; items reserved for pickup orders cannot be sold), use − / + for quantities, then choose the payment:
 
-## Admin guide: Sales & Payments
+- **Cash**: optionally type the cash received to see the change.
+- **GCash (checked by staff)**: type the reference number and tick **I found this exact amount in the store's GCash account**. If you cannot check yet, leave it unticked: the sale is saved as **awaiting verification** and appears in Sales & Payments.
 
-**Admin → Sales & Payments** replaces the separate Transactions and Payments pages; old links to those pages open this one. Only administrators can open it.
+**Complete sale** records the sale, deducts the stock and shows the receipt (reference `TXN-…`, cashier, items, total, payment, change). **Print** prints just the receipt. If another device sold the last units first, the POS says which products are short and refreshes the stock.
 
-- **Overview:** recorded transactions and pending, verified, and rejected payments. Until the sales and payment services are connected, the boxes show "—" and a note says so; no totals are made up.
-- **List:** one row per sale, with its reference and date, customer or order, channel (POS or online pickup), total, and payment (method, reference, status). A GCash payment that has no recorded sale yet gets its own row so it can still be reviewed.
-- **Filters:** sales channel, payment method, payment status, and date, plus a search box for references, customers, and orders.
-- **Details:** the sale, its items (quantity, price each, line total), the overall total, and the payment: method, amount, reference, status, verification, and any earlier payment attempts.
-- **Review payment** (pending GCash only): check the store's own GCash history for this reference and the exact amount. A reference number or a screenshot alone is not proof of payment, and never ask for an MPIN, OTP, or password. Verify and Reject are not connected yet, so they say nothing was saved.
-- **Cash on pickup** stays **Unpaid** until the customer pays at the counter. Payment status is separate from the order's pickup status.
+## Sales & Payments (cashiers and admins)
+
+One row per sale (POS or online pickup) with its payment state: **Paid**, **Unpaid** (cash not collected yet), **Awaiting verification** (GCash), **Rejected**, or **Not needed (cancelled)**. Filter by channel, method, status and date; search by any reference, customer or order. **Details** shows the items and every payment attempt with who recorded it and when.
+
+**Review payment** (pending payments): check the store's own GCash history for the exact amount, type the reference number if it is not shown yet, then **Mark as verified** or **Reject**. A payment can be reviewed only once, a reference number can be used only once, and a sale can have only one verified payment.
+
+## Inventory (cashiers and admins)
+
+Each product shows **On hand** (on the shelf), **Reserved** (set aside for pickup orders), and **Available** (what can still be sold). **Low** means available is at or below the product's low-stock level.
+
+- **Record stock → Stock received**: deliveries (a positive number; the reason is optional).
+- **Record stock → Correction after a count**: add or remove units (for example -2) with a reason ("damaged", "count"). Stock can never go below 0 or below what is reserved.
+- **History**: every change with the time, who did it, and why — including sales, pickups and reservations. Filter by product, kind of change and dates.
+- **Low at N** (admins): change a product's low-stock level.
+
+## Products and categories (admins)
+
+- **Add product**: name, category, selling unit, price (like 18 or 18.50). Leave the SKU empty for the next automatic code (JS-035, …). Optional: low-stock level, description, photo (JPG, PNG or WebP up to 2 MB, uploaded when you choose it and used once you save). New products start with 0 in stock.
+- **Edit**: change any field. Saving a different price removes the "demo" label.
+- **Remove**: a product that was never ordered, sold or stocked is deleted; any other product is **archived** (hidden from the store and the POS, kept for receipts and reports). **Restore** brings an archived product back.
+- **Categories**: **Add category** (the link name is made from the name), **Delete** only when the category has no products. Pictures, descriptions, order and visibility are edited in Website Content.
+
+## Users (admins)
+
+Lists staff and customer accounts. **Add staff user** creates a cashier or admin with a temporary password (at least 8 characters). **Deactivate** signs a person out at once and blocks sign-in (records stay); **Activate** undoes it. **Set password** gives an account a new password. **Orders (N)** on a customer shows their order history. You cannot deactivate your own account or the last active admin.
+
+## Reports and Overview (admins)
+
+- **Overview**: today's sales (POS and online), open orders, GCash payments to verify, low stock, recent orders, and the last 7 days.
+- **Reports → Sales**: by day, week (Monday–Sunday) or month, with POS, online, cash, GCash and "awaiting verification" amounts, products sold and sales by category. POS sales count on the day of the sale; online orders count on the day they are picked up. Pending and cancelled orders are not sales.
+- **Reports → Inventory**: stock now, stock value at current prices, and stock changes in the period.
+- **Reports → Transactions**: every transaction in the period with its payment state.
 
 ## Store address and hours (testing values)
 

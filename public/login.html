@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content" />
-    <title>Staff Login | Janet Store</title>
+    <title>Sign In | Janet Store</title>
     <meta name="robots" content="noindex" />
     <meta name="application-name" content="Janet Store" />
     <meta name="theme-color" content="#f3f0d8" />
@@ -29,7 +29,8 @@
         </button>
         <nav class="navlinks" id="site-nav" aria-label="Main">
           <a href="index.html" data-nav="home">Home</a><a href="products.html" data-nav="products">Products</a
-          ><a href="visit.html" data-nav="visit">Visit Us</a>
+          ><a href="visit.html" data-nav="visit">Visit Us</a
+          ><a href="account.html" data-nav-fixed="account">My account</a>
         </nav>
         <a class="cart-button cart-link" href="cart.html" aria-label="Shopping cart"
           ><i data-icon="shopping-cart"></i><span class="cart-label">Cart</span
@@ -39,14 +40,14 @@
     </header>
     <main id="main">
       <div class="wrap page-head" style="max-width: 560px">
-        <span class="eyebrow">Staff access</span>
+        <span class="eyebrow">Sign in</span>
         <h1>Welcome back.</h1>
         <div class="panel">
           <form id="login-form" novalidate>
             <div class="field-wrap">
               <label for="login-email">Email</label
               ><input class="field" id="login-email" name="email" type="email" required maxlength="190"
-                autocomplete="username" placeholder="staff@example.com" />
+                autocomplete="username" placeholder="you@example.com" />
             </div>
             <div class="field-wrap" style="margin-top: 14px">
               <label for="login-password">Password</label
@@ -57,6 +58,8 @@
             <p class="form-status" id="login-message" role="alert" hidden></p>
           </form>
         </div>
+        <p class="login-alt">New customer? <a class="text-link" id="register-link" href="account.html">Create an account</a>
+          — or simply order as a guest.</p>
       </div>
     </main>
     <div class="stripe"></div>

@@ -1,14 +1,17 @@
 <?php
 /*
  * GET  -> { user | null, csrfToken }
- * POST { action: "login", email, password } | { action: "logout" }   (X-CSRF-Token required)
+ * POST { action: "login", email, password }
+ *      { action: "register", name, email, phone, password }   (customer accounts)
+ *      { action: "logout" }
+ * Every POST needs the X-CSRF-Token header.
  */
 declare(strict_types=1);
 require dirname(__DIR__, 2) . '/bootstrap.php';
 
 $method = Http::method('GET', 'POST');
 if ($method === 'GET') {
-    Http::ok(['user' => Auth::user(), 'csrfToken' => Auth::csrfToken()]);
+    Http::ok(['user' => Auth::publicUser(Auth::user()), 'csrfToken' => Auth::csrfToken()]);
 }
 
 Auth::requireCsrf();
@@ -23,7 +26,11 @@ if ($action === 'login') {
         Http::error(422, 'VALIDATION_FAILED', 'Enter your email and password.');
     }
     $user = Auth::login(trim($email), $password);
-    Http::ok(['user' => $user, 'csrfToken' => Auth::csrfToken()]);
+    Http::ok(['user' => Auth::publicUser($user), 'csrfToken' => Auth::csrfToken()]);
+}
+if ($action === 'register') {
+    $user = Auth::register($body);
+    Http::ok(['user' => Auth::publicUser($user), 'csrfToken' => Auth::csrfToken(), 'message' => 'Account created.']);
 }
 if ($action === 'logout') {
     Auth::logout();

@@ -20,7 +20,7 @@
           ><span class="brandmark" data-site-logo>J</span><span><span data-site-text="identity.storeName">Janet Store</span><small>POINT OF SALE</small></span></a
         >
         <nav class="navlinks staff-nav" aria-label="Staff">
-          <a href="admin/index.html">Admin</a><a href="index.html">Public site</a
+          <a href="admin/orders.html">Orders</a><a href="index.html">Public site</a
           ><button class="nav-signout" type="button" data-sign-out hidden>Sign out</button>
         </nav>
       </div>
@@ -31,7 +31,7 @@
           <div>
             <span class="eyebrow">Cashier terminal</span>
             <h1>Point of Sale</h1>
-            <p>Build a sale, choose a payment method, and preview the receipt.</p>
+            <p>Build a sale, take payment, and print the receipt. Stock is deducted when the sale is recorded.</p>
           </div>
         </div>
         <div class="pos-layout">
@@ -50,7 +50,7 @@
           </div>
           <aside class="receipt" id="current-sale" aria-labelledby="sale-title">
             <h2 id="sale-title">Current sale</h2>
-            <p class="muted">Counter transaction · No server connection</p>
+            <p class="muted" id="pos-connection">Counter transaction</p>
             <div id="pos-lines" aria-live="polite"><p class="muted">No items added yet.</p></div>
             <div class="receipt-row"><span id="pos-count">0 items</span><span>Subtotal <span id="pos-subtotal">₱0.00</span></span></div>
             <div class="receipt-total"><span>Total</span><span id="pos-total">₱0.00</span></div>
@@ -58,6 +58,18 @@
             <fieldset class="choice-group" id="pos-payment-options">
               <legend class="muted">Payment method</legend>
             </fieldset>
+            <div class="pos-pay" id="pos-cash-fields">
+              <label for="pos-cash-received">Cash received <span class="optional">optional</span></label>
+              <input class="field" id="pos-cash-received" inputmode="decimal" placeholder="e.g. 500" autocomplete="off" />
+              <p class="pos-change" id="pos-change" aria-live="polite"></p>
+            </div>
+            <div class="pos-pay" id="pos-gcash-fields" hidden>
+              <label for="pos-gcash-reference">GCash reference number</label>
+              <input class="field" id="pos-gcash-reference" maxlength="40" inputmode="numeric" autocomplete="off" />
+              <label class="check check-dark"><input type="checkbox" id="pos-gcash-checked" /> I found this exact amount in the store's GCash account</label>
+              <p class="pos-help">Leave unticked if you could not check yet: the sale is saved as "awaiting verification" and can be verified in Sales &amp; Payments. Never ask for an MPIN, OTP, or password.</p>
+            </div>
+            <p class="form-status" id="pos-error" role="alert" hidden></p>
             <button class="btn" type="button" id="pos-complete" disabled>Complete sale</button
             ><button class="btn-light" type="button" id="pos-clear" style="width: 100%; margin-top: 8px" disabled>
               Clear sale
@@ -72,13 +84,13 @@
     </div>
     <dialog class="sheet" id="receipt-dialog" aria-labelledby="receipt-title">
       <div class="dialog-head">
-        <h2 id="receipt-title">Receipt preview</h2>
+        <h2 id="receipt-title">Receipt</h2>
         <button class="icon-btn" type="button" data-close-dialog aria-label="Close"><i data-icon="x"></i></button>
       </div>
       <div class="dialog-body">
         <div id="receipt-body"></div>
         <div class="dialog-actions">
-          <button class="btn-light" type="button" data-close-dialog>Back to sale</button
+          <button class="btn-light" type="button" id="receipt-print"><i data-icon="printer"></i> Print</button
           ><button class="btn" type="button" id="receipt-new-sale">Start new sale</button>
         </div>
       </div>

@@ -11,7 +11,7 @@
  *  - Precaching tolerates individual failures instead of failing the install.
  *  - Bump VERSION when files change; old caches are deleted on activation.
  */
-const VERSION = 'janet-store-v12';
+const VERSION = 'janet-store-v13';
 const PRECACHE = [
   'admin/content.html',
   'admin/index.html',
@@ -78,6 +78,7 @@ const PRECACHE = [
   'assets/js/pos.js',
   'assets/js/pwa.js',
   'assets/js/site.js',
+  'account.html',
   'cart.html',
   'checkout.html',
   'index.html',

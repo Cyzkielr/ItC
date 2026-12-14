@@ -1,6 +1,6 @@
 <?php
 /*
- * Catalogue data for the public website and category editing for admins.
+ * Catalogue data for the public website and category management for admins.
  * Product availability always comes from the inventory table
  * (on hand minus reserved), never from a stored flag.
  */
@@ -17,7 +17,7 @@ final class CatalogService
         )->fetchAll();
 
         $products = db()->query(
-            'SELECT p.id, p.sku, p.name, p.unit, p.selling_price, p.image_path, c.slug AS category_slug,
+            'SELECT p.id, p.sku, p.name, p.description, p.unit, p.selling_price, p.image_path, c.slug AS category_slug,
                     COALESCE(i.quantity_on_hand - i.quantity_reserved, 0) AS available
              FROM products p
              JOIN categories c ON c.id = p.category_id AND c.is_active = 1
@@ -25,6 +25,7 @@ final class CatalogService
              WHERE p.is_active = 1
              ORDER BY c.sort_order, p.name'
         )->fetchAll();
+        $demo = ProductService::demoSkus();
 
         return [
             'categories' => array_map([self::class, 'publicCategory'], $categories),
@@ -32,10 +33,14 @@ final class CatalogService
                 'id' => (string) $p['id'],
                 'sku' => $p['sku'],
                 'name' => $p['name'],
+                'description' => $p['description'] ?? '',
                 'unit' => $p['unit'],
-                'price' => (float) $p['selling_price'],
+                'price' => Money::fromDb($p['selling_price']),
+                'demoPrice' => isset($demo[$p['sku']]),
                 'categoryId' => $p['category_slug'],
-                'image' => self::productImage($p['image_path']),
+                'image' => ProductService::imageUrl($p['image_path']),
+                // Units that can still be ordered (on hand minus reserved for other orders).
+                'available' => max(0, (int) $p['available']),
                 'inStock' => (int) $p['available'] > 0,
             ], $products),
         ];
@@ -111,6 +116,62 @@ final class CatalogService
         return self::adminCategories();
     }
 
+    /** Adds a category. The slug (used in links) is made from the name unless given. */
+    public static function createCategory(array $input): array
+    {
+        $errors = [];
+        $name = Input::text($input, 'name', $errors, 100, 2);
+        $description = Input::longText($input, 'description', $errors, 300);
+        $slug = $input['slug'] ?? '';
+        $slug = is_string($slug) && trim($slug) !== '' ? strtolower(trim($slug)) : self::slugify((string) $name);
+        if (!preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug) || strlen($slug) > 110) {
+            $errors['slug'] = 'Use lowercase letters, numbers and dashes, like "canned-goods".';
+        }
+        $sortOrder = array_key_exists('sortOrder', $input)
+            ? Input::int($input, 'sortOrder', $errors, 0, 9999)
+            : (int) Db::value('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM categories');
+        $visible = Input::bool($input, 'visible', $errors, true);
+        if ($errors) {
+            throw AppError::validation($errors);
+        }
+        try {
+            Db::insert('INSERT INTO categories (name, slug, description, sort_order, is_active) VALUES (?, ?, ?, ?, ?)',
+                [$name, $slug, $description === '' ? null : $description, $sortOrder, $visible ? 1 : 0]);
+        } catch (PDOException $error) {
+            if (Db::isDuplicate($error)) {
+                throw AppError::conflict('DUPLICATE_CATEGORY', 'Another category already uses this name or link name.',
+                    ['name' => 'Name or link name already used.']);
+            }
+            throw $error;
+        }
+        return self::adminCategories();
+    }
+
+    /** Deletes a category that has no products (archived ones included). */
+    public static function deleteCategory(int $id): array
+    {
+        Db::transaction(static function () use ($id): void {
+            $category = Db::one('SELECT id FROM categories WHERE id = ?' . Db::forUpdate(), [$id]);
+            if ($category === null) {
+                throw AppError::notFound('This category no longer exists.');
+            }
+            $count = (int) Db::value('SELECT COUNT(*) FROM products WHERE category_id = ?', [$id]);
+            if ($count > 0) {
+                throw AppError::conflict('CATEGORY_IN_USE',
+                    "This category still has $count product(s). Move them to another category first, or hide the category instead.");
+            }
+            Db::run('DELETE FROM categories WHERE id = ?', [$id]);
+        });
+        SiteContentService::cleanupUploads();
+        return self::adminCategories();
+    }
+
+    private static function slugify(string $name): string
+    {
+        $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: $name) ?? '', '-'));
+        return $slug !== '' ? substr($slug, 0, 100) : 'category-' . bin2hex(random_bytes(3));
+    }
+
     private static function publicCategory(array $c): array
     {
         return [
@@ -120,14 +181,5 @@ final class CatalogService
             'image' => $c['image_path'] ?? '',
             'sortOrder' => (int) $c['sort_order'],
         ];
-    }
-
-    /** Seeded products store a bare file name from assets/images/products/. */
-    private static function productImage(?string $path): string
-    {
-        if ($path === null || $path === '') {
-            return '';
-        }
-        return str_contains($path, '/') ? $path : 'assets/images/products/' . $path;
     }
 }

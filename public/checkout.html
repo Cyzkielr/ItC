@@ -29,7 +29,8 @@
         </button>
         <nav class="navlinks" id="site-nav" aria-label="Main">
           <a href="index.html" data-nav="home">Home</a><a href="products.html" data-nav="products">Products</a
-          ><a href="visit.html" data-nav="visit">Visit Us</a>
+          ><a href="visit.html" data-nav="visit">Visit Us</a
+          ><a href="account.html" data-nav-fixed="account">My account</a>
         </nav>
         <a class="cart-button cart-link" href="cart.html" aria-label="Shopping cart"
           ><i data-icon="shopping-cart"></i><span class="cart-label">Cart</span
@@ -45,7 +46,8 @@
           <div class="panel">
             <form id="checkout-form" novalidate>
               <h2 class="panel-title">Your details</h2>
-              <div class="form-grid">
+              <p class="form-status info" id="account-note" hidden></p>
+              <div class="form-grid" id="guest-fields">
                 <div class="field-wrap">
                   <label for="customer-name">Full name</label
                   ><input class="field" id="customer-name" name="name" required maxlength="150"
@@ -56,20 +58,22 @@
                   ><input class="field" id="customer-phone" name="phone" type="tel" inputmode="tel"
                     required maxlength="16" autocomplete="tel" placeholder="09XX XXX XXXX" />
                 </div>
-                <div class="field-wrap">
-                  <label for="customer-email">Email (optional)</label
-                  ><input class="field" id="customer-email" name="email" type="email" maxlength="190"
-                    autocomplete="email" placeholder="you@example.com" />
-                </div>
+                <p class="field-help form-grid-wide">Have an account? <a class="text-link" href="login.html?next=checkout.html">Sign in</a>
+                  to see all your orders in one place. You can also order as a guest.</p>
+              </div>
+              <div class="field-wrap" style="margin-top: 14px">
+                <label for="order-notes">Note for the store <span class="optional">optional</span></label
+                ><textarea class="field" id="order-notes" maxlength="300" rows="2" placeholder="For example: pickup after 5 PM"></textarea>
               </div>
               <fieldset class="choice-group" id="payment-options" style="margin-top: 18px">
                 <legend>Payment method</legend>
               </fieldset>
               <p class="form-status info" id="payment-note" aria-live="polite"></p>
               <p class="notice">
-                Pickup only: there is no delivery. Bring your order reference to the counter.
-                Online orders are not sent to the store's system yet.
+                Pickup only: there is no delivery. Your items are set aside when you order.
+                Bring your order reference to the counter and pay there.
               </p>
+              <p class="form-status" id="checkout-status" role="alert" hidden></p>
               <button class="btn" type="submit" id="place-order">Place order →</button>
             </form>
           </div>

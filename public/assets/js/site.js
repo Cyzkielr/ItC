@@ -261,6 +261,8 @@
         const link = $(`[data-nav="${item.id}"]`, nav);
         if (link) nav.append(link); // re-append in the saved order
       });
+      // Links that are not part of Website Content (My account) always come last.
+      $$('[data-nav-fixed]', nav).forEach((link) => nav.append(link));
     }
   }
 

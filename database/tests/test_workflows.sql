@@ -116,18 +116,20 @@ SET @run = CONCAT('T', UUID_SHORT());
 SET @t_section = 'S seed';
 
 SELECT COUNT(*) INTO @n FROM categories
-WHERE slug IN ('snacks','beverages','noodles','canned','rice','personal-care','household','condiments','candies');
-CALL t_check('9 seeded categories exist once each', @n = 9, CONCAT('found ', @n));
+WHERE slug IN ('canned','noodles','snacks','beverages','coffee','household','condiments');
+CALL t_check('7 seeded categories exist once each', @n = 7, CONCAT('found ', @n));
 
 SELECT COUNT(*), COALESCE(SUM(p.selling_price), 0), COALESCE(SUM(i.quantity_reserved), -1),
        COALESCE(SUM(i.quantity_on_hand), 0)
   INTO @n, @price_sum, @reserved_sum, @on_hand_sum
 FROM products p JOIN inventory i ON i.product_id = p.id
-WHERE p.sku IN ('SKU-001','SKU-002','SKU-003','SKU-004','SKU-005','SKU-006','SKU-007','SKU-008','SKU-009');
-CALL t_check('9 seeded products, each with one inventory row', @n = 9, CONCAT('found ', @n));
-CALL t_check('seeded prices match the frontend catalog (sum 189.00)', @price_sum = 189.00, CONCAT('sum ', @price_sum));
+WHERE p.sku REGEXP '^JS-0(0[1-9]|[12][0-9]|3[0-4])$';
+CALL t_check('34 seeded products (JS-001..JS-034), each with one inventory row', @n = 34, CONCAT('found ', @n));
+CALL t_check('seeded demo prices match the frontend catalog (sum 500.00)', @price_sum = 500.00, CONCAT('sum ', @price_sum));
 CALL t_check('seeded inventory has nothing reserved', @reserved_sum = 0, CONCAT('reserved ', @reserved_sum));
-CALL t_check('seeded on-hand stock totals 445', @on_hand_sum = 445, CONCAT('on hand ', @on_hand_sum));
+CALL t_check('seeded on-hand stock is 0 (real stock is entered by staff)', @on_hand_sum = 0, CONCAT('on hand ', @on_hand_sum));
+SELECT JSON_LENGTH(setting_value) INTO @n FROM store_settings WHERE setting_key = 'demo_price_skus';
+CALL t_check('all 34 seeded prices are listed as demo prices', @n = 34, CONCAT('found ', @n));
 
 SELECT COUNT(*) INTO @n FROM products p LEFT JOIN inventory i ON i.product_id = p.id WHERE i.product_id IS NULL;
 CALL t_check('every product has an inventory row', @n = 0, CONCAT(@n, ' without inventory'));
@@ -143,15 +145,15 @@ WHERE email IN ('admin@janetstore.test', 'cashier@janetstore.test')
 CALL t_check('seeded staff passwords are bcrypt hashes', @n = 2, CONCAT('found ', @n));
 
 SELECT COUNT(*) INTO @n FROM store_settings
-WHERE setting_key IN ('currency','fulfillment','payment_methods','default_low_stock_threshold');
-CALL t_check('4 store settings seeded', @n = 4, CONCAT('found ', @n));
+WHERE setting_key IN ('currency','fulfillment','payment_methods','default_low_stock_threshold','demo_price_skus');
+CALL t_check('5 store settings seeded', @n = 5, CONCAT('found ', @n));
 SELECT COUNT(*) INTO @n FROM store_settings
 WHERE setting_key IN ('store_name','store_address','store_phone','store_email','store_hours');
 CALL t_check('public store details are not duplicated in store_settings', @n = 0, CONCAT('found ', @n));
 SELECT COUNT(*) INTO @n FROM categories
-WHERE slug IN ('snacks','beverages','noodles','canned','rice','personal-care','household','condiments','candies')
-  AND sort_order BETWEEN 1 AND 9 AND is_active = 1;
-CALL t_check('seeded categories have display order 1-9 and are visible', @n = 9, CONCAT('found ', @n));
+WHERE slug IN ('canned','noodles','snacks','beverages','coffee','household','condiments')
+  AND sort_order BETWEEN 1 AND 7 AND is_active = 1;
+CALL t_check('seeded categories have display order 1-7 and are visible', @n = 7, CONCAT('found ', @n));
 SELECT setting_value INTO @v FROM store_settings WHERE setting_key = 'payment_methods';
 CALL t_check('payment_methods setting is cash,gcash only', @v = 'cash,gcash', CONCAT('value ', @v));
 
