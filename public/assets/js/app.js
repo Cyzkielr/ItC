@@ -110,15 +110,18 @@
     const stock = product.inStock ? '' : '<span class="stock out">Out of stock</span>';
     const demo = product.demoPrice ? '<small class="demo-price">Demo price</small>' : '';
 
+    // The whole card opens the product details (the name is the keyboard/screen-reader button);
+    // the Add button keeps adding one straight to the cart.
     return `
-      <article class="product-card">
+      <article class="product-card" data-product-card="${esc(product.id)}">
         <div class="product-image">
           <img src="${esc(T.assetUrl(product.image))}" alt="${esc(product.name)}" data-product-image
             width="600" height="600" loading="lazy" decoding="async">
         </div>
         <div class="product-info">
           <div class="cat">${esc(categoryName(categories, product.categoryId))}</div>
-          <h3>${esc(product.name)}</h3>
+          <h3><button class="product-open" type="button" data-product-open="${esc(product.id)}"
+            aria-haspopup="dialog">${esc(product.name)}</button></h3>
           <div class="unit">${esc(product.unit)}</div>
           ${stock}
           <div class="product-bottom">
@@ -603,6 +606,232 @@
       }
     });
   }
+
+  /* ---------- 8b. Product details (modal on desktop/tablet, bottom sheet on phones) ---------- */
+
+  /*
+   * Opened by clicking a product card (or its name button). Uses the same
+   * product data and the same cart as the rest of the site. Stock counts are not
+   * available to the website yet, so the quantity limit is the cart's limit of
+   * 99 per product (minus what is already in the cart); if the catalogue ever
+   * provides a number in product.available, that becomes the limit.
+   */
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let detail = null; // { dialog, product, opener }
+
+  function detailDialog() {
+    let dialog = $('#product-detail');
+    if (dialog) return dialog;
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<dialog class="product-detail" id="product-detail" aria-labelledby="pd-name" aria-describedby="pd-summary">
+        <div class="pd-panel">
+          <div class="pd-grabber" aria-hidden="true"><span></span></div>
+          <button class="icon-btn pd-close" type="button" data-pd-close aria-label="Close product details">${icon('x')}</button>
+          <div class="pd-scroll">
+            <figure class="pd-media">
+              <img id="pd-image" alt="" width="600" height="600" data-product-image>
+            </figure>
+            <div class="pd-info">
+              <p class="cat" id="pd-category"></p>
+              <h2 id="pd-name" tabindex="-1"></h2>
+              <p class="pd-description" id="pd-description" hidden></p>
+              <dl class="pd-facts" id="pd-summary">
+                <div><dt>Price</dt><dd><span class="price" id="pd-price"></span>
+                  <small class="demo-price" id="pd-demo" hidden>Demo price</small></dd></div>
+                <div><dt>Unit</dt><dd id="pd-unit"></dd></div>
+                <div><dt>Availability</dt><dd id="pd-availability"></dd></div>
+              </dl>
+              <p class="pd-note" id="pd-in-cart" hidden></p>
+            </div>
+          </div>
+          <div class="pd-buy">
+            <div class="qty pd-qty" role="group" aria-label="Quantity">
+              <button type="button" data-pd-step="-1" aria-label="Decrease quantity">${icon('minus')}</button>
+              <input id="pd-qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity">
+              <button type="button" data-pd-step="1" aria-label="Increase quantity">${icon('plus')}</button>
+            </div>
+            <button class="btn pd-add" type="button" id="pd-add">Add to cart</button>
+            <p class="pd-limit" id="pd-limit" aria-live="polite"></p>
+          </div>
+        </div>
+      </dialog>`
+    );
+    dialog = $('#product-detail');
+    wireDetail(dialog);
+    return dialog;
+  }
+
+  // Highest quantity that can still be added: stock when known, otherwise the cart limit.
+  function detailLimit(product) {
+    if (!product.inStock) return 0;
+    const stock = Number.isFinite(product.available) ? Math.max(0, Math.floor(product.available)) : MAX_QTY;
+    return Math.max(0, Math.min(MAX_QTY, stock) - (getCart()[product.id] || 0));
+  }
+
+  function setDetailQty(value) {
+    const { product } = detail;
+    const limit = detailLimit(product);
+    const input = $('#pd-qty');
+    const qty = limit === 0 ? 1 : Math.min(Math.max(1, Math.floor(Number(value)) || 1), limit);
+    input.value = String(qty);
+    input.max = String(Math.max(1, limit));
+    input.disabled = limit === 0;
+    $('[data-pd-step="-1"]').disabled = limit === 0 || qty <= 1;
+    $('[data-pd-step="1"]').disabled = limit === 0 || qty >= limit;
+    const add = $('#pd-add');
+    add.disabled = limit === 0;
+    add.textContent = !product.inStock
+      ? 'Out of stock'
+      : limit === 0
+        ? 'Cart limit reached'
+        : `Add to cart · ${money(product.price * qty)}`;
+    $('#pd-limit').textContent =
+      product.inStock && limit > 0 && qty >= limit && limit < MAX_QTY
+        ? `You can add ${limit} more of this product.`
+        : product.inStock && limit === 0
+          ? `Your cart already has the most allowed (${MAX_QTY}) of this product.`
+          : '';
+  }
+
+  async function openDetail(id, opener) {
+    const [products, categories] = await Promise.all([T.api.getProducts(), T.api.getCategories()]);
+    const product = products.find((p) => p.id === id);
+    if (!product) {
+      T.toast('This product is no longer available.', 'error');
+      return;
+    }
+    const dialog = detailDialog();
+    detail = { dialog, product, opener };
+
+    const img = $('#pd-image');
+    delete img.dataset.fallback;
+    img.src = T.assetUrl(product.image);
+    img.alt = product.name;
+    $('#pd-category').textContent = categoryName(categories, product.categoryId);
+    $('#pd-name').textContent = product.name;
+    const description = typeof product.description === 'string' ? product.description.trim() : '';
+    $('#pd-description').textContent = description;
+    $('#pd-description').hidden = !description; // no description yet: nothing is made up
+    $('#pd-price').textContent = money(product.price);
+    $('#pd-demo').hidden = !product.demoPrice;
+    $('#pd-unit').textContent = product.unit || '—';
+    $('#pd-availability').innerHTML = product.inStock
+      ? `${T.badge('Available to order')}${
+          Number.isFinite(product.available)
+            ? ` <span class="muted">${product.available} left</span>`
+            : '<small class="pd-stock-note">Stock counts are not tracked yet</small>'
+        }`
+      : T.badge('Out of stock', 'danger');
+    const inCart = getCart()[product.id] || 0;
+    $('#pd-in-cart').textContent = inCart ? `Already in your cart: ${inCart}` : '';
+    $('#pd-in-cart').hidden = !inCart;
+    setDetailQty(1);
+
+    dialog.classList.remove('is-closing');
+    $('.pd-panel', dialog).style.transform = '';
+    $('.pd-scroll', dialog).scrollTop = 0;
+    document.documentElement.classList.add('modal-open'); // stops the page behind from scrolling
+    T.openDialog(dialog);
+    // Focus starts on the product name (announced with the dialog); Tab reaches Close and the controls.
+    $('#pd-name').focus({ preventScroll: true });
+  }
+
+  // Closes with a short slide/fade (none when reduced motion is preferred).
+  function closeDetail() {
+    const dialog = detail?.dialog;
+    if (!dialog || !dialog.open || dialog.classList.contains('is-closing')) return;
+    if (reduceMotion()) {
+      T.closeDialog(dialog);
+      return;
+    }
+    dialog.classList.add('is-closing');
+    setTimeout(() => T.closeDialog(dialog), 180);
+  }
+
+  function wireDetail(dialog) {
+    $('[data-pd-close]', dialog).addEventListener('click', closeDetail);
+    // A click on the dimmed backdrop lands on the <dialog> itself, not on the panel.
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeDetail();
+    });
+    // Escape: animate the close instead of the instant default.
+    dialog.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      closeDetail();
+    });
+    dialog.addEventListener('close', () => {
+      dialog.classList.remove('is-closing');
+      document.documentElement.classList.remove('modal-open');
+      const opener = detail?.opener;
+      detail = null;
+      if (opener && document.contains(opener)) opener.focus();
+    });
+
+    $$('[data-pd-step]', dialog).forEach((button) =>
+      button.addEventListener('click', () => setDetailQty(Number($('#pd-qty').value) + Number(button.dataset.pdStep)))
+    );
+    $('#pd-qty').addEventListener('change', (e) => setDetailQty(e.target.value));
+    $('#pd-qty').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        setDetailQty(e.target.value);
+        $('#pd-add').click();
+      }
+    });
+
+    $('#pd-add').addEventListener('click', () => {
+      if (!detail) return;
+      const { product } = detail;
+      setDetailQty($('#pd-qty').value);
+      const qty = Number($('#pd-qty').value);
+      const limit = detailLimit(product);
+      if (!product.inStock || limit === 0 || qty < 1 || qty > limit) return;
+      setQuantity(product.id, (getCart()[product.id] || 0) + qty); // the same cart as the card's Add button
+      closeDetail();
+      T.toast(`Added ${qty} × ${product.name} to your cart`);
+    });
+
+    // Phones: drag the sheet down by its top (handle or photo) to close it.
+    const panel = $('.pd-panel', dialog);
+    let startY = null;
+    let dy = 0;
+    panel.addEventListener(
+      'touchstart',
+      (e) => {
+        const fromTop = e.target.closest('.pd-grabber, .pd-media') || $('.pd-scroll', dialog).scrollTop === 0;
+        if (!window.matchMedia('(max-width: 640px)').matches || !fromTop || e.target.closest('button, input')) return;
+        startY = e.touches[0].clientY;
+        dy = 0;
+      },
+      { passive: true }
+    );
+    panel.addEventListener(
+      'touchmove',
+      (e) => {
+        if (startY === null) return;
+        dy = Math.max(0, e.touches[0].clientY - startY);
+        if (dy > 0 && !reduceMotion()) panel.style.transform = `translateY(${dy}px)`;
+      },
+      { passive: true }
+    );
+    panel.addEventListener('touchend', () => {
+      if (startY === null) return;
+      startY = null;
+      panel.style.transform = '';
+      if (dy > 90) closeDetail();
+    });
+  }
+
+  // Clicking a card (anywhere but its Add button) opens the details.
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-add], a, input, select')) return;
+    const trigger = e.target.closest('[data-product-open], [data-product-card]');
+    if (!trigger) return;
+    const card = trigger.closest('[data-product-card]');
+    const id = trigger.dataset.productOpen || card?.dataset.productCard;
+    if (id) openDetail(id, $('[data-product-open]', card) || trigger);
+  });
 
   /* ---------- 9. Start-up ---------- */
 

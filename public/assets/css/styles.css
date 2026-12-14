@@ -3181,3 +3181,408 @@ dialog.sheet > form > .dialog-actions {
 #sales-table small {
   font-size: 12px;
 }
+
+/* ============================================================
+   Product details (2026-12-14)
+   Desktop and tablet: a centered card over a dimmed page.
+   Phones: a bottom sheet with rounded top corners.
+   ============================================================ */
+html.modal-open {
+  overflow: hidden;
+}
+.product-card {
+  cursor: pointer;
+}
+.product-card {
+  position: relative;
+}
+.product-open {
+  all: unset;
+  cursor: pointer;
+  border-radius: 6px;
+}
+/* The name button's tap area covers the whole card; the Add button sits above it. */
+.product-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.product-card .add-btn {
+  position: relative;
+  z-index: 2;
+}
+.product-open:hover {
+  color: var(--deep);
+}
+.product-open:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.product-card .add-btn {
+  cursor: pointer;
+}
+
+dialog.product-detail {
+  width: min(840px, calc(100% - 40px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--charcoal);
+  overflow: visible;
+}
+dialog.product-detail::backdrop {
+  background: #25252b80;
+  backdrop-filter: blur(3px);
+}
+.pd-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  max-height: calc(100dvh - 40px);
+  background: #fbf9ecf5;
+  border: 1px solid #d8d4bf;
+  border-radius: 24px;
+  box-shadow: 0 30px 70px -20px #25252b80;
+  overflow: hidden;
+}
+.pd-grabber {
+  display: none;
+}
+.pd-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  background: #fbf9ec;
+  border: 1px solid #d8d4bf;
+}
+.pd-scroll {
+  display: contents;
+}
+.pd-media {
+  grid-row: 1 / span 2;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border-right: 1px solid #e8e4cc;
+  padding: 28px;
+  min-height: 0;
+}
+.pd-media img {
+  width: 100%;
+  height: 100%;
+  max-height: 420px;
+  object-fit: contain;
+}
+.pd-info {
+  padding: 30px 30px 8px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.pd-info .cat {
+  margin: 0 56px 6px 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--deep);
+}
+.pd-info h2 {
+  margin: 0 56px 10px 0;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+.pd-description {
+  margin: 0 0 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.pd-facts {
+  margin: 14px 0 0;
+  display: grid;
+  gap: 0;
+}
+.pd-facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px dashed #d8d4bf;
+}
+.pd-facts dt {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.pd-facts dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 700;
+}
+.pd-facts .price {
+  font-size: 22px;
+}
+.pd-facts .demo-price {
+  display: block;
+}
+.pd-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--deep);
+}
+.pd-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 30px 24px;
+  border-top: 1px solid #e8e4cc;
+}
+.pd-qty input {
+  width: 52px;
+  height: 42px;
+  border: 1px solid var(--beige);
+  border-radius: 9px;
+  background: #fffdf4;
+  text-align: center;
+  font: 800 16px var(--font-body);
+  color: var(--charcoal);
+  -moz-appearance: textfield;
+}
+.pd-qty input::-webkit-outer-spin-button,
+.pd-qty input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.pd-qty button:disabled,
+.pd-qty input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pd-add {
+  flex: 1 1 180px;
+  min-height: 48px;
+  justify-content: center;
+}
+.pd-limit {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pd-limit:empty {
+  display: none;
+}
+
+/* Opening and closing: a short fade and lift on larger screens. */
+dialog.product-detail[open] .pd-panel {
+  animation: pd-pop 0.2s ease-out;
+}
+dialog.product-detail[open]::backdrop {
+  animation: pd-fade 0.2s ease-out;
+}
+dialog.product-detail.is-closing .pd-panel {
+  animation: pd-pop-out 0.18s ease-in forwards;
+}
+dialog.product-detail.is-closing::backdrop {
+  animation: pd-fade-out 0.18s ease-in forwards;
+}
+@keyframes pd-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+@keyframes pd-pop-out {
+  to { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+@keyframes pd-fade {
+  from { opacity: 0; }
+}
+@keyframes pd-fade-out {
+  to { opacity: 0; }
+}
+
+/* Tablets in portrait: one column, still a centered card. */
+@media (max-width: 900px) and (min-width: 641px) {
+  dialog.product-detail {
+    width: min(560px, calc(100% - 48px));
+  }
+  .pd-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .pd-scroll {
+    display: block;
+    overflow-y: auto;
+    min-height: 0;
+    grid-row: 1 / span 2;
+  }
+  .pd-media {
+    border-right: 0;
+    border-bottom: 1px solid #e8e4cc;
+    padding: 20px;
+  }
+  .pd-media img {
+    height: 260px;
+  }
+  .pd-info {
+    overflow: visible;
+    padding: 22px 26px 8px;
+  }
+  .pd-buy {
+    grid-row: 3;
+  }
+}
+
+/* Phones: bottom sheet. */
+@media (max-width: 640px) {
+  dialog.product-detail {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    inset: auto 0 0 0;
+  }
+  .pd-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: 92dvh;
+    border-radius: 24px 24px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -16px 40px -18px #25252b80;
+    transition: transform 0.18s ease-out;
+  }
+  .pd-grabber {
+    display: grid;
+    place-items: center;
+    height: 22px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .pd-grabber span {
+    width: 44px;
+    height: 5px;
+    border-radius: 99px;
+    background: #d8d4bf;
+  }
+  .pd-close {
+    top: 14px;
+  }
+  .pd-scroll {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+  }
+  .pd-media {
+    border-right: 0;
+    border-bottom: 1px solid #e8e4cc;
+    padding: 12px 20px 16px;
+  }
+  .pd-media img {
+    height: min(30dvh, 220px);
+  }
+  .pd-info {
+    overflow: visible;
+    padding: 16px 18px 6px;
+  }
+  .pd-info h2 {
+    margin-right: 0;
+  }
+  .pd-buy {
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: #fbf9ec;
+  }
+  .pd-add {
+    flex-basis: 150px;
+  }
+  dialog.product-detail[open] .pd-panel {
+    animation: pd-sheet-in 0.24s ease-out;
+  }
+  dialog.product-detail.is-closing .pd-panel {
+    animation: pd-sheet-out 0.18s ease-in forwards;
+  }
+  @keyframes pd-sheet-in {
+    from { transform: translateY(100%); }
+  }
+  @keyframes pd-sheet-out {
+    to { transform: translateY(100%); }
+  }
+}
+/* Short landscape phones: photo beside the details so the buttons stay visible. */
+@media (max-height: 480px) and (min-width: 560px) {
+  dialog.product-detail {
+    width: min(760px, calc(100% - 24px));
+    max-height: calc(100dvh - 16px);
+    margin: auto;
+    inset: 0;
+  }
+  .pd-panel {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    max-height: calc(100dvh - 16px);
+    border-radius: 20px;
+  }
+  .pd-grabber {
+    display: none;
+  }
+  .pd-scroll {
+    display: contents;
+    overflow: visible;
+  }
+  .pd-media {
+    grid-row: 1 / span 2;
+    border-right: 1px solid #e8e4cc;
+    border-bottom: 0;
+    padding: 12px;
+  }
+  .pd-media img {
+    height: 100%;
+    max-height: none;
+  }
+  .pd-info {
+    overflow-y: auto;
+    padding: 16px 20px 6px;
+  }
+  .pd-info h2 {
+    margin-right: 56px;
+    font-size: 22px;
+  }
+  .pd-buy {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 10px 20px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.product-detail[open] .pd-panel,
+  dialog.product-detail[open]::backdrop,
+  dialog.product-detail.is-closing .pd-panel,
+  dialog.product-detail.is-closing::backdrop {
+    animation: none;
+  }
+  .pd-panel {
+    transition: none;
+  }
+}
+
+#pd-name:focus {
+  outline: none;
+}
+#pd-name:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.pd-stock-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
